@@ -1,0 +1,90 @@
+import { isSameAnswer, overlap } from "./compareAnswers";
+import { createRng } from "./rng";
+import { CORNERS, Ctx, pastComparisonLines, ScriptLine, TextLine } from "./scriptText";
+import { fill, Vars } from "./template";
+import { asList, asText } from "../record/normalize";
+import type { Answers, ReflectionRecord } from "../record/types";
+
+export type Segment =
+  | { corner: number; id: string; kind: "line"; text: string }
+  | { corner: number; id: string; kind: "player"; title: string; videoId: string | null }
+  | { corner: number; id: string; kind: "share" };
+
+function buildVars(record: ReflectionRecord, past: Answers | null): Vars {
+  const vars: Vars = { ...record.answers, name: record.name };
+  if (past) {
+    for (const key of Object.keys(past)) vars[`past.${key}`] = past[key];
+    vars.overlap = overlap(asList(past.answer11), asList(record.answers.answer11));
+  }
+  vars.hobby = asText(record.answers.answer22) || asText(record.answers.answer21);
+  return vars;
+}
+
+function makeCtx(vars: Vars, hasPast: boolean): Ctx {
+  const text = (k: string) => asText(vars[k]);
+  const list = (k: string) => asList(vars[k]);
+  return {
+    text,
+    list,
+    isEmpty: (k) => (Array.isArray(vars[k]) ? list(k).length === 0 : text(k) === ""),
+    same: (a, b) => isSameAnswer(text(a), text(b)),
+    hasPast,
+  };
+}
+
+function pickText(line: TextLine, vars: Vars, rng: () => number): string | null {
+  const order = line.variants.map((_, i) => i);
+  if (order.length > 1 && rng() >= 0.5) order.reverse();
+  for (const i of order) {
+    const text = fill(line.variants[i], vars);
+    if (text !== null) return text;
+  }
+  return line.fallback ? fill(line.fallback, vars) : null;
+}
+
+export function buildRadioScript(record: ReflectionRecord, past: Answers | null, seed: string): Segment[] {
+  const vars = buildVars(record, past);
+  const ctx = makeCtx(vars, past !== null);
+  const rng = createRng(seed);
+
+  const render = (corner: number, line: ScriptLine): Segment[] => {
+    if (line.kind === "text") {
+      if (line.when && !line.when(ctx)) return [];
+      if (line.requires && line.requires.some((k) => ctx.isEmpty(k))) return [];
+      const text = pickText(line, vars, rng);
+      return text === null ? [] : [{ corner, id: line.id, kind: "line", text }];
+    }
+    if (line.kind === "list") {
+      return ctx.list(line.listKey).slice(0, line.labels.length).map((item, i) => ({
+        corner,
+        id: `${line.id}-${i}`,
+        kind: "line" as const,
+        text: `${line.labels[i]}. "${item}"`,
+      }));
+    }
+    if (line.kind === "player") {
+      const title = ctx.text("answer10") || ctx.list("answer11")[0] || "";
+      return title ? [{ corner, id: line.id, kind: "player", title, videoId: record.songVideoId }] : [];
+    }
+    if (line.kind === "share") return [{ corner, id: line.id, kind: "share" }];
+    return pastComparisonLines(ctx).flatMap((l) => render(corner, l));
+  };
+
+  const out: Segment[] = [];
+  for (const corner of CORNERS) {
+    if (corner.when && !corner.when(ctx)) continue;
+    if (corner.contentKeys && corner.contentKeys.every((k) => ctx.isEmpty(k))) {
+      if (corner.emptyText) {
+        const text = fill(corner.emptyText, vars) || corner.emptyText;
+        out.push({ corner: corner.id, id: `${corner.id}-empty`, kind: "line", text });
+      }
+      continue;
+    }
+    if (corner.lines.some((l) => l.kind === "compare")) {
+      const compared = pastComparisonLines(ctx).flatMap((l) => render(corner.id, l));
+      if (compared.length === 0) continue;
+    }
+    for (const line of corner.lines) out.push(...render(corner.id, line));
+  }
+  return out;
+}

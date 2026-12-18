@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { normalizeAnswers, toRecord } from "../../src/features/record/normalize";
+
+describe("normalizeAnswers", () => {
+  it("배열 키는 JSON 문자열도 배열로 바꾸고 빈 칸을 지운다", () => {
+    const a = normalizeAnswers({ answer3: '["제주", "", "이사"]', answer9: ["엄마", " "], answer11: "한 곡" });
+    expect(a.answer3).toEqual(["제주", "이사"]);
+    expect(a.answer9).toEqual(["엄마"]);
+    expect(a.answer11).toEqual(["한 곡"]);
+  });
+  it("텍스트 키는 trim하고 없으면 빈 문자열", () => {
+    const a = normalizeAnswers({ answer1: "  버텼다 ", answer2: null });
+    expect(a.answer1).toBe("버텼다");
+    expect(a.answer2).toBe("");
+    expect(a.answer23).toBe("");
+  });
+});
+
+describe("toRecord", () => {
+  it("2026 문서를 기록으로 바꾼다", () => {
+    const r = toRecord({
+      publicId: "abc1234",
+      name: "지우",
+      reflectionYear: 2026,
+      photos: { main: "https://m", more: ["https://1"] },
+      songVideoId: "vid",
+      previousPublicId: "old1234",
+      answer1: "한 마디",
+    });
+    expect(r.reflectionYear).toBe(2026);
+    expect(r.photos).toEqual({ main: "https://m", more: ["https://1"] });
+    expect(r.answers.answer1).toBe("한 마디");
+    expect(r.previousPublicId).toBe("old1234");
+  });
+  it("형식이 이상한 필드는 null", () => {
+    const r = toRecord({ publicId: "x", name: "y", photos: "bad" });
+    expect(r.reflectionYear).toBeNull();
+    expect(r.photos).toBeNull();
+    expect(r.songVideoId).toBeNull();
+    expect(r.previousPublicId).toBeNull();
+  });
+});

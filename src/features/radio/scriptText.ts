@@ -1,0 +1,513 @@
+import { isSameAnswer } from "./compareAnswers";
+
+export type Ctx = {
+  text(key: string): string;
+  list(key: string): string[];
+  isEmpty(key: string): boolean;
+  same(a: string, b: string): boolean;
+  hasPast: boolean;
+};
+
+export type TextLine = {
+  kind: "text";
+  id: string;
+  variants: string[];
+  fallback?: string;
+  requires?: string[];
+  when?: (c: Ctx) => boolean;
+};
+export type ListLine = { kind: "list"; id: string; listKey: string; labels: string[] };
+export type PlayerLine = { kind: "player"; id: string };
+export type ShareLine = { kind: "share"; id: string };
+export type CompareLine = { kind: "compare"; id: string };
+export type ScriptLine = TextLine | ListLine | PlayerLine | ShareLine | CompareLine;
+
+export type Corner = {
+  id: number;
+  contentKeys?: string[];
+  emptyText?: string;
+  when?: (c: Ctx) => boolean;
+  lines: ScriptLine[];
+};
+
+const t = (id: string, variants: string[], opts: Partial<TextLine> = {}): TextLine => ({
+  kind: "text",
+  id,
+  variants,
+  ...opts,
+});
+
+export const CORNER_TITLES: Record<number, string> = {
+  1: "오프닝",
+  2: "행운과 최고의 순간",
+  3: "안부",
+  4: "신청곡",
+  5: "문화 소식",
+  6: "제공 · 소울푸드와 취미",
+  7: "도착한 문자",
+  8: "1년 전 오늘",
+  9: "2027 예보",
+};
+
+export const CORNERS: Corner[] = [
+  {
+    id: 1,
+    lines: [
+      t("1-1", [
+        "한 해의 끝에서 보내 드리는 방송, Adieu FM 연말 특집입니다.",
+        "주파수 맞추셨나요? 여기는 일 년에 딱 한 번 켜지는 방송, Adieu FM입니다.",
+      ]),
+      t("1-2", [
+        "오늘 스튜디오에는 사연이 딱 한 통 도착했습니다. 보내신 분, {name} 님.",
+        "오늘 방송은 한 분의 사연으로만 채웁니다. {name} 님, 듣고 계시죠?",
+      ]),
+      t(
+        "1-3",
+        [
+          '{name} 님이 올해에 붙인 제목부터 읽어 드릴게요. "{answer1}".',
+          '사연 첫 줄에 이렇게 적어 주셨어요. 2026년은, "{answer1}".',
+        ],
+        { requires: ["answer1"] }
+      ),
+      t(
+        "1-4",
+        [
+          "제목만 봐도 할 얘기가 많아 보이네요. 천천히 읽어 보겠습니다.",
+          "한 줄로 줄이느라 고생하셨겠어요. 나머지는 제가 풀어 드릴게요.",
+        ],
+        { requires: ["answer1"] }
+      ),
+      t("1-empty", ["올해에는 아직 제목이 없네요. 방송이 끝날 때쯤엔 하나 떠오를지도 모르죠."], {
+        when: (c) => c.isEmpty("answer1"),
+      }),
+    ],
+  },
+  {
+    id: 2,
+    contentKeys: ["answer2", "answer3"],
+    lines: [
+      t(
+        "2-1",
+        [
+          '올해 \'아, 나 운 좋았다\' 싶었던 순간으로 이걸 적어 주셨어요. "{answer2}".',
+          '먼저 행운 소식입니다. 올해 {name} 님 앞으로 도착한 행운, "{answer2}".',
+        ],
+        { requires: ["answer2"] }
+      ),
+      t("2-2", ["이런 건 운도 운이지만, 알아본 사람이 잘한 겁니다.", "행운이 주소를 제대로 찾아갔네요."], {
+        requires: ["answer2"],
+      }),
+      t("2-empty-luck", ["행운 소식은 올해 접수된 게 없네요. 내년 몫으로 이월해 두겠습니다."], {
+        when: (c) => c.isEmpty("answer2"),
+      }),
+      t("2-3", ["이어서 {name} 님이 직접 뽑은 올해의 명장면입니다.", "이어서 올해의 순간들, 하나씩 읽어 드립니다."], {
+        requires: ["answer3"],
+      }),
+      { kind: "list", id: "2-4", listKey: "answer3", labels: ["하나", "둘", "셋"] },
+      t(
+        "2-5",
+        ["적어 놓고 보니 꽤 괜찮은 한 해 아닌가요?", "이 장면들은 재방송 요청이 들어와도 이상하지 않겠어요."],
+        { requires: ["answer3"] }
+      ),
+    ],
+  },
+  {
+    id: 3,
+    contentKeys: ["answer4", "answer5", "answer6", "answer7", "answer8", "answer9"],
+    emptyText: "오늘 안부 코너는 쉬어 갑니다. 이름은 마음속으로만 불러도 되니까요.",
+    lines: [
+      t("3-1", [
+        "이번엔 안부 전하는 시간입니다. 방송을 빌려 이름을 불러 드릴게요.",
+        "이름 부르는 시간입니다. 불리신 분들은 귀가 좀 간지러우실 거예요.",
+      ]),
+      t(
+        "3-2",
+        [
+          '올해 가장 자주 연락한 사람. "{answer4}". 통화 기록이 증명합니다.',
+          '{name} 님의 연락처 단골, "{answer4}". 내년에도 잘 받아 주세요.',
+        ],
+        { requires: ["answer4"] }
+      ),
+      t(
+        "3-3",
+        [
+          '올해 {name} 님을 가장 많이 바꿔 놓은 사람. "{answer5}". 본인은 모르고 계실 수도 있어요.',
+          '가장 큰 영향을 준 사람으로는 "{answer5}", 이렇게 적혀 있네요. 영향력 있는 분이십니다.',
+        ],
+        { requires: ["answer5"] }
+      ),
+      t(
+        "3-4",
+        [
+          '올해 새로 친해진 사람, "{answer6}". 작년 이맘때엔 이렇게 가까워질 줄 몰랐겠죠.',
+          '새 얼굴도 있습니다. "{answer6}". 반갑습니다, 앞으로도 잘 부탁드려요.',
+        ],
+        { requires: ["answer6"] }
+      ),
+      t(
+        "3-5",
+        [
+          '생각지도 못한 관심을 보내 준 사람, "{answer7}". 예고 없는 다정함이 제일 오래 남죠.',
+          '깜짝 등장 부문입니다. "{answer7}". {name} 님이 꽤 놀라셨던 모양이에요.',
+        ],
+        { requires: ["answer7"] }
+      ),
+      t(
+        "3-6",
+        [
+          '그리고 연락하고 싶었지만 못 한 사람. "{answer8}". 이 이름은 조용히 한 번만 불러 두겠습니다.',
+          '마음에 남은 이름도 하나 있네요. "{answer8}". 안부는 전파에 실어 둘게요.',
+        ],
+        { requires: ["answer8"] }
+      ),
+      t(
+        "3-7",
+        [
+          "마지막으로 고마운 사람들입니다. {answer9|나열}. {name} 님을 대신해 인사드립니다. 고맙습니다.",
+          "고마운 이름들, 한 번에 부릅니다. {answer9|나열}. 고맙다는 말은 본인이 직접 하셔도 좋습니다.",
+        ],
+        { requires: ["answer9"] }
+      ),
+    ],
+  },
+  {
+    id: 4,
+    contentKeys: ["answer10", "answer11"],
+    emptyText: "오늘은 신청곡이 없어서 잠깐 조용히 가겠습니다. 이런 날도 있어야죠.",
+    lines: [
+      t("4-1", ["말이 길었죠. 노래 한 곡 듣고 가겠습니다.", "라디오에 음악이 빠질 수 없죠. 신청곡 받겠습니다."]),
+      t(
+        "4-2",
+        [
+          '{name} 님이 올해 가장 많이 들은 노래입니다. "{answer10}".',
+          '올해 {name} 님 귀에 가장 오래 머문 곡, "{answer10}".',
+        ],
+        { requires: ["answer10"] }
+      ),
+      t("4-3", ["이 정도로 들으셨으면 가수분도 눈치채셨을 거예요.", "몇 번 들으셨는지는 묻지 않겠습니다."], {
+        requires: ["answer10"],
+      }),
+      { kind: "player", id: "4-player" },
+      t(
+        "4-4",
+        [
+          "함께 신청해 주신 곡도 소개합니다. {answer11|나열}.",
+          "올해의 플레이리스트에는 이런 곡도 있었습니다. {answer11|나열}.",
+        ],
+        { requires: ["answer11"] }
+      ),
+      t(
+        "4-5",
+        ["선곡 좋네요. 제 플레이리스트에 슬쩍 담아 갑니다.", "이 목록만 봐도 {name} 님의 일 년이 대충 들리는 것 같아요."],
+        { requires: ["answer11"] }
+      ),
+    ],
+  },
+  {
+    id: 5,
+    contentKeys: ["answer12", "answer13", "answer15", "answer17"],
+    emptyText: "올해는 보고 읽는 것보다 사느라 바쁘셨군요. 그것도 좋은 한 해입니다.",
+    lines: [
+      t("5-1", ["이어서 문화 소식입니다. 올해 {name} 님이 보고 읽은 것들이에요.", "다음은 '올해 뭐 봤어요' 코너입니다."]),
+      t(
+        "5-2",
+        [
+          '올해 가장 좋았던 영상은 "{answer12}". 저도 방송 끝나고 찾아보겠습니다.',
+          '가장 좋았던 영상, "{answer12}". 추천으로 접수할게요.',
+        ],
+        { requires: ["answer12"], when: (c) => !c.same("answer12", "answer13") }
+      ),
+      t(
+        "5-3",
+        [
+          '가장 큰 영향을 준 영상은 "{answer13}". 보기 전과 후가 달라지셨다는 얘기네요.',
+          '영향받은 영상으로는 "{answer13}". 영상 하나가 사람을 움직이기도 하죠.',
+        ],
+        { requires: ["answer13"], when: (c) => !c.same("answer12", "answer13") }
+      ),
+      t("5-23", ['가장 좋았던 영상도, 가장 큰 영향을 준 영상도 "{answer12}". 2관왕입니다.'], {
+        when: (c) => c.same("answer12", "answer13"),
+      }),
+      t(
+        "5-4",
+        [
+          "올해의 책 자리는 {answer15|이가} 차지했습니다. 끝까지 읽으신 것만으로 박수 드려요.",
+          '올해의 책, "{answer15}". 저도 대출 예약 걸어 두겠습니다.',
+        ],
+        { requires: ["answer15"] }
+      ),
+      t(
+        "5-5",
+        [
+          "영화는 {answer17|을를} 꼽아 주셨어요. 같이 볼 사람 구하시면 저도 손 들게요.",
+          '올해의 영화, "{answer17}". 팝콘은 제가 살게요.',
+        ],
+        { requires: ["answer17"] }
+      ),
+    ],
+  },
+  {
+    id: 6,
+    lines: [
+      t(
+        "6-1",
+        [
+          '잠깐, 전하는 말씀입니다. 오늘 방송은 {name} 님의 소울푸드, "{answer19}"의 제공으로 보내 드립니다.',
+          '이 방송은 올해 {name} 님을 먹여 살린 "{answer19}"의 협찬으로 함께합니다.',
+        ],
+        { requires: ["answer19"] }
+      ),
+      t(
+        "6-2",
+        ['방금 작가님이 쪽지를 넣었는데요. "사줘"라고만 적혀 있네요.', "읽기만 했는데 배가 고파집니다. 방송 끝나고 먹으러 갑니다."],
+        { requires: ["answer19"] }
+      ),
+      t("6-empty-food", ["오늘 방송은 제공 없이, {name} 님의 일 년만으로 보내 드립니다."], {
+        when: (c) => c.isEmpty("answer19"),
+      }),
+      t(
+        "6-3",
+        [
+          '올해의 취미는 "{answer21}". 꾸준히 하신 걸 보니 진심이셨군요.',
+          '올해 {name} 님의 시간을 가장 많이 가져간 취미, "{answer21}".',
+        ],
+        { requires: ["answer21"], when: (c) => !c.same("answer21", "answer22") }
+      ),
+      t(
+        "6-4",
+        [
+          '새로 시작한 것도 있습니다. "{answer22}". 시작이 제일 어려운데 그걸 하셨네요.',
+          '신규 취미 소식, "{answer22}". 저도 가취… 아니, 같이 해도 될까요?',
+        ],
+        { requires: ["answer22"], when: (c) => !c.same("answer21", "answer22") }
+      ),
+      t("6-34", ['올해 시작해서 올해의 취미까지 된 "{answer21}". 초고속 승진입니다.'], {
+        when: (c) => c.same("answer21", "answer22"),
+      }),
+      t("6-empty-hobby", ["취미 칸은 비어 있네요. 쉬는 것도 취미로 쳐 드리겠습니다."], {
+        when: (c) => c.isEmpty("answer21") && c.isEmpty("answer22"),
+      }),
+    ],
+  },
+  {
+    id: 7,
+    lines: [
+      t(
+        "7-1",
+        [
+          '방송 중에 문자가 한 통 도착했습니다. 올해 {name} 님이 들었던 말이라고 해요. "{answer20}".',
+          '여기서 문자 한 통 읽어 드립니다. 올해 누군가 {name} 님에게 건넨 말입니다. "{answer20}".',
+        ],
+        { requires: ["answer20"] }
+      ),
+      t(
+        "7-2",
+        ["좋은 말은 유통기한이 없으니까, 내년에도 꺼내 들으세요.", "들을 땐 민망하셨을 수도 있지만, 맞는 말이니까 그냥 받으세요."],
+        { requires: ["answer20"] }
+      ),
+      t("7-empty", ["문자함이 조용하네요. 그럼 제가 한 통 보내겠습니다. 올해 여기까지 오느라 수고 많았어요."], {
+        when: (c) => c.isEmpty("answer20"),
+      }),
+    ],
+  },
+  {
+    id: 8,
+    when: (c) => c.hasPast,
+    lines: [
+      t("8-1", [
+        "자료실에서 테이프를 하나 찾았습니다. 작년 이맘때 {name} 님이 남긴 기록이에요.",
+        "이번엔 시간을 일 년만 돌려 보겠습니다. 2025년의 {name} 님, 나와 주세요.",
+      ]),
+      { kind: "compare", id: "8-2" },
+      t("8-3", [
+        "일 년 전의 {name} 님, 출연 감사합니다. 내년에 또 모실게요.",
+        "테이프는 다시 자료실에 넣어 두겠습니다. 내년에는 올해 것이 그 옆에 놓이겠죠.",
+      ]),
+    ],
+  },
+  {
+    id: 9,
+    lines: [
+      t("9-1", ["끝으로 2027년 예보입니다.", "마치기 전에 내년 날씨 전해 드립니다. 기상청과는 무관합니다."]),
+      t(
+        "9-2",
+        [
+          "1월 1일 아침에는 {answer14|이가} 가장 먼저 흐르겠습니다.",
+          '새해 첫 곡 예보, "{answer14}". 재생 버튼 누를 손가락만 준비하시면 됩니다.',
+        ],
+        { requires: ["answer14"] }
+      ),
+      t("9-3", ["책장 쪽에는 {answer16|이가} 대기 중입니다.", '읽을 책 예보, "{answer16}". 첫 장 넘길 확률 높음.'], {
+        requires: ["answer16"],
+      }),
+      t(
+        "9-4",
+        ["극장 쪽으로는 {answer18|이가} 다가오고 있고요.", '보고 싶은 영화, "{answer18}". 예매 전선이 북상 중입니다.'],
+        { requires: ["answer18"] }
+      ),
+      t(
+        "9-5",
+        [
+          '그리고 곳에 따라 도전이 있겠습니다. "{answer23}". 재미로 하는 거니까 우산은 필요 없습니다.',
+          '도전 소식, "{answer23}". 성공 확률은 발표하지 않겠습니다. 해 보는 게 중요하니까요.',
+        ],
+        { requires: ["answer23"] }
+      ),
+      t("9-empty", ["내년 예보는 '아직 모름'입니다. 사실 그게 제일 정확한 예보죠."], {
+        when: (c) => ["answer14", "answer16", "answer18", "answer23"].every((k) => c.isEmpty(k)),
+      }),
+      t(
+        "9-6",
+        [
+          "지금 읽어 드린 예보가 맞았는지는 내년 이맘때 확인하겠습니다. 그때 다시 들려주세요.",
+          "내년 「1년 전 오늘」에는 오늘 이 방송이 나갑니다. 그때 같이 들어요.",
+        ],
+        { when: (c) => c.hasPast }
+      ),
+      t(
+        "9-7",
+        [
+          "올해도 사연 보내 주셔서 고맙습니다. 두 번째로 받는 사연이라 더 반가웠어요.",
+          "작년에 이어 올해도 와 주셨네요. 단골 청취자 자리, 비워 두겠습니다.",
+        ],
+        { when: (c) => c.hasPast }
+      ),
+      t(
+        "9-6-first",
+        ["오늘이 {name} 님의 첫 방송이었습니다. 이 기록은 자료실에 잘 넣어 둘게요.", "첫 사연 잘 받았습니다. 처음인데 꽤 잘하시던데요."],
+        { when: (c) => !c.hasPast }
+      ),
+      t(
+        "9-7-first",
+        [
+          "내년 이맘때 다시 오시면 「1년 전 오늘」 코너에서 오늘의 {name} 님을 틀어 드리겠습니다.",
+          "내년에 다시 오시면 코너가 하나 더 열립니다. 오늘 한 말을 일 년 뒤의 {name} 님이 듣게 될 거예요.",
+        ],
+        { when: (c) => !c.hasPast }
+      ),
+      t(
+        "9-7-first-b",
+        ["방금 읽은 예보가 맞았는지도 그때 같이 확인하죠.", "내년 계획은 지켜도 좋고 안 지켜도 좋습니다. 어느 쪽이든 들려만 주세요."],
+        { when: (c) => !c.hasPast }
+      ),
+      t("9-8", [
+        "지금까지 Adieu FM이었습니다. {name} 님, 2026년 수고 많으셨습니다.",
+        "2026년 방송은 여기까지입니다. {name} 님, 안녕히, 그리고 내년에 또.",
+      ]),
+      { kind: "share", id: "9-share" },
+    ],
+  },
+];
+
+/** 「1년 전 오늘」 비교 문장. 대본 파일의 조건별 표를 따른다. */
+export function pastComparisonLines(c: Ctx): TextLine[] {
+  const lines: TextLine[] = [];
+
+  if (!c.isEmpty("past.answer1")) {
+    if (c.same("past.answer1", "answer1"))
+      lines.push(t("8-word-same", ['작년의 한 마디도, 올해의 한 마디도 "{answer1}". 한결같으시네요. 2년 연속 수상입니다.']));
+    else if (!c.isEmpty("answer1"))
+      lines.push(t("8-word-diff", ['작년의 한 마디는 "{past.answer1}", 올해는 "{answer1}". 일 년 사이에 제목이 바뀌었습니다.']));
+    else lines.push(t("8-word-past", ['작년의 한 마디, "{past.answer1}". 올해 제목은 아직 고르는 중이시군요.']));
+  }
+
+  if (!c.isEmpty("past.answer14")) {
+    const firstSong = c.text("past.answer14");
+    if (c.same("past.answer14", "answer10"))
+      lines.push(
+        t("8-song-same10", [
+          '작년에 \'내년 첫 곡\'으로 골랐던 "{past.answer14}". 올해 가장 많이 들은 노래가 됐습니다. 예언 적중이에요.',
+        ])
+      );
+    else if (c.list("answer11").some((song) => isSameAnswer(firstSong, song)))
+      lines.push(
+        t("8-song-same11", [
+          '작년에 \'내년 첫 곡\'으로 골랐던 "{past.answer14}". 올해의 노래 목록에 그대로 있네요. 약속 지키셨습니다.',
+        ])
+      );
+    else if (!c.isEmpty("answer10"))
+      lines.push(
+        t("8-song-diff", [
+          '작년에 올해의 첫 곡으로 예약해 둔 "{past.answer14}". 1월 1일에 정말 들으셨나요? 올해는 "{answer10}" 쪽으로 마음이 갔네요.',
+        ])
+      );
+    else
+      lines.push(
+        t("8-song-past", ['작년에 올해의 첫 곡으로 예약해 둔 "{past.answer14}". 정말 들으셨나요? 대답은 안 하셔도 됩니다.'])
+      );
+  }
+
+  if (c.list("past.answer11").length > 0) {
+    if (c.list("overlap").length > 0)
+      lines.push(t("8-top3-same", ["작년에도 올해도 목록에 있는 곡이 있습니다. {overlap|나열}. 2년째 자리 지키는 중이에요."]));
+    else if (c.list("answer11").length > 0)
+      lines.push(t("8-top3-diff", ["작년의 노래 목록은 {past.answer11|나열}. 올해는 싹 바뀌었네요. 귀가 부지런하셨습니다."]));
+    else
+      lines.push(
+        t("8-top3-past", ["작년에 즐겨 들은 곡들입니다. {past.answer11|나열}. 오랜만에 한 번 틀어 보시는 건 어때요?"])
+      );
+  }
+
+  if (!c.isEmpty("past.answer16")) {
+    if (c.same("past.answer16", "answer15"))
+      lines.push(t("8-book-same", ['작년에 읽겠다던 "{past.answer16}", 올해의 책이 됐습니다. 말한 대로 하는 분이시군요.']));
+    else if (!c.isEmpty("answer15"))
+      lines.push(
+        t("8-book-diff", ['작년에 읽겠다고 한 "{past.answer16}". 읽으셨나요? 올해의 책 자리에는 {answer15|이가} 앉아 있네요.'], {
+          fallback: '작년에 읽겠다고 한 "{past.answer16}". 읽으셨나요? 올해의 책은 "{answer15}" 쪽이네요.',
+        })
+      );
+    else
+      lines.push(
+        t("8-book-past", ['작년에 읽겠다고 한 "{past.answer16}". 읽으셨나요? 책은 어디 안 가니까 천천히 하세요.'])
+      );
+  } else if (!c.isEmpty("answer15")) {
+    lines.push(t("8-book-new", ['작년 계획에는 없던 "{answer15}", 올해의 책이 됐네요. 좋은 책은 원래 예고 없이 옵니다.']));
+  }
+
+  if (!c.isEmpty("past.answer18")) {
+    if (c.same("past.answer18", "answer17"))
+      lines.push(t("8-movie-same", ['작년에 보고 싶다던 "{past.answer18}", 올해의 영화가 됐습니다. 기다린 보람이 있었네요.']));
+    else if (!c.isEmpty("answer17"))
+      lines.push(
+        t("8-movie-diff", ['작년에 보고 싶다고 한 "{past.answer18}". 보셨나요? 올해의 영화는 "{answer17}" 쪽이네요.'])
+      );
+    else
+      lines.push(
+        t("8-movie-past", ['작년에 보고 싶다고 한 "{past.answer18}". 보셨나요? 아직이라면 이번 주말 어떠세요.'])
+      );
+  } else if (!c.isEmpty("answer17")) {
+    lines.push(t("8-movie-new", ['작년 예고편에는 없던 "{answer17}", 올해의 영화가 됐습니다.']));
+  }
+
+  if (!c.isEmpty("past.answer19")) {
+    if (c.same("past.answer19", "answer19"))
+      lines.push(t("8-food-same", ['작년에도 "{answer19}", 올해도 "{answer19}". 변함없는 입맛, 존중합니다.']));
+    else if (!c.isEmpty("answer19"))
+      lines.push(
+        t("8-food-diff", ['작년의 소울푸드는 "{past.answer19}", 올해는 "{answer19}". 입맛에도 새 시즌이 왔네요.'])
+      );
+    else lines.push(t("8-food-past", ['작년의 소울푸드, "{past.answer19}". 요즘도 드시죠?']));
+  }
+
+  if (!c.isEmpty("past.answer23")) {
+    if (c.same("past.answer23", "answer21") || c.same("past.answer23", "answer22"))
+      lines.push(
+        t("8-dare-same", [
+          '작년에 \'내년엔 해 봐야지\' 했던 "{past.answer23}". 올해 취미 칸에 그대로 적혀 있습니다. 이건 박수 받으셔야 해요.',
+        ])
+      );
+    else if (!c.isEmpty("hobby"))
+      lines.push(
+        t("8-dare-diff", [
+          '작년에 도전해 보겠다던 "{past.answer23}". 어떻게 됐나요? 올해는 "{hobby}"에 시간을 쓰셨네요. 그것도 도전입니다.',
+        ])
+      );
+    else
+      lines.push(
+        t("8-dare-past", ['작년에 도전해 보겠다던 "{past.answer23}". 어떻게 됐나요? 못 했어도 괜찮아요. 재미로 적은 거였잖아요.'])
+      );
+  }
+
+  return lines;
+}
