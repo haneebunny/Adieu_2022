@@ -3,7 +3,7 @@ import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../../../firebase";
 
 export default function QuestionEnd() {
-  const CURRENT_YEAR = 2025;
+  const CURRENT_YEAR = 2026;
 
   const [isUploading, setIsUploading] = useState(false);
   const [showIdPage, setShowIdPage] = useState(false);
@@ -140,7 +140,7 @@ export default function QuestionEnd() {
       {!showIdPage && (
         <div className="absolute top-[40%] animate-credits text-center">
           <p className="text-lg leading-relaxed">
-            올해도 수고하셨습니다! 2025년도 오류를 완벽하게 잡진 못 했어요.{" "}
+            올해도 수고하셨습니다! 2026년도 오류를 완벽하게 잡진 못 했어요.{" "}
             <br />
             😞; <br />
             <br /> ↓ 지금까지 쓴 것을 꼭 꼭 제출해주세요~~~ ↓

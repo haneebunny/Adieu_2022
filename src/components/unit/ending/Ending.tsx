@@ -149,7 +149,7 @@ export default function EndingPage({ publicId }: { publicId: string }) {
 
   return (
     <S.Wrapper className="w-full min-h-screen flex flex-col items-center bg-gray-100 text-black">
-      <h1>{userName}의 2025 ?</h1>
+      <h1>{userName}의 2026 ?</h1>
       <h1>"{data?.answer1}"</h1>
       <div className="w-full border border-b" />
 
@@ -175,7 +175,7 @@ export default function EndingPage({ publicId }: { publicId: string }) {
               "/img/placeholder.png"
             }
           />
-          <span>▲ {userName}의 2025년을 대표하는 사진이다. </span>
+          <span>▲ {userName}의 2026년을 대표하는 사진이다. </span>
         </S.ArticleStyle>
 
         <S.ArticleStyle className="col-span-2">
@@ -228,7 +228,7 @@ export default function EndingPage({ publicId }: { publicId: string }) {
           <div className="border p-2">
             <p>
               {userName} : "{data?.answer15}, 이 책이 좋았어요.{data?.answer16}
-              은 2025년에 읽어보려 해요."
+              은 2027년에 읽어보려 해요."
             </p>
             <p className="italic">
               그는 잠시 고개를 갸웃하더니 영화도 말해도 되냐며 말을 이어갔다.
@@ -244,7 +244,7 @@ export default function EndingPage({ publicId }: { publicId: string }) {
               계속 받아적었다.
             </p>
             <p>
-              {userName} : "{data?.answer18} 이건 2025년에 보려고 해요."
+              {userName} : "{data?.answer18} 이건 2027년에 보려고 해요."
             </p>
           </div>
 
@@ -314,7 +314,7 @@ export default function EndingPage({ publicId }: { publicId: string }) {
         <S.ArticleStyle className="col-span-2">
           <h2 className="text-center">그의 왓츠인마이엠피쓰리</h2>
           <div className="border p-2">
-            <p className="italic">2025년의 MUSIC,,, is</p>
+            <p className="italic">2026년의 MUSIC,,, is</p>
             <p className="text-center text-pink-500">{data?.answer10}</p>
             <p>"들어볼래요?"</p>
             {isMuted ? (

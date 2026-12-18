@@ -149,7 +149,7 @@ export default function Question6() {
           {answer24 && (
             <div>
               <div className="mb-6 flex flex-col justify-center items-center">
-                <p className="text-white">✨{userName}의 2025년✨</p>
+                <p className="text-white">✨{userName}의 2026년✨</p>
                 <img
                   src={preview24}
                   alt="대표 사진 미리보기"

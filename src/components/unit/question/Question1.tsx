@@ -82,7 +82,7 @@ export default function Question1() {
       {/* 첫 번째 질문 */}
       <div className="text-center">
         <p className="text-white font-bold mb-6 animate-fadeIn">
-          올해 2025년... 한 마디로 말하자면,
+          올해 2026년... 한 마디로 말하자면,
         </p>
         <textarea
           value={answer1}
