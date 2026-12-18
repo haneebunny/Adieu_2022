@@ -1,5 +1,5 @@
 import { GetServerSideProps } from "next";
-import Ending from "../../../../src/components/unit/ending/Ending";
+import EndingSwitch from "../../../../src/features/radio/EndingSwitch";
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const { publicId } = context.params!;
@@ -12,5 +12,5 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
 };
 
 export default function EndingPage({ publicId }: { publicId: string }) {
-  return <Ending publicId={publicId} />;
+  return <EndingSwitch publicId={publicId} />;
 }
