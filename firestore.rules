@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 결과 링크는 공개(작년과 같음). 쓰기는 서버(/api/submit)만 한다.
+    match /responses/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // 비밀 단어 해시는 서버만 읽고 쓴다.
+    match /recordSecrets/{id} {
+      allow read, write: if false;
+    }
+  }
+}
