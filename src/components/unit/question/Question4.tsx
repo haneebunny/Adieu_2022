@@ -1,5 +1,6 @@
 import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
+import SkipButton from "../../common/skip/SkipButton";
 
 export default function Question4() {
   const [answer15, setAnswer15] = useState<string>(""); // 질문 1
@@ -51,7 +52,7 @@ export default function Question4() {
       {/* 첫 번째 질문 */}
       <div className="flex flex-col items-center text-center animate-fadeIn mb-20">
         <p className="  text-white font-bold mb-6">
-          올해 책 읽었어? 어떤 책을 올해의 책으로 꼽을 수 있을까?
+          올해의 책을 하나 꼽는다면? (안 읽었어도 괜찮아!)
         </p>
         <input
           type="text"
@@ -59,6 +60,7 @@ export default function Question4() {
           onChange={(e) => setAnswer15(e.target.value)}
           className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
         />
+        {step === 1 && !answer15.trim() && <SkipButton onClick={handleNextStep} />}
         {step === 1 && answer15.trim() && (
           <button
             onClick={handleNextStep}
@@ -81,6 +83,7 @@ export default function Question4() {
             onChange={(e) => setAnswer16(e.target.value)}
             className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 2 && !answer16.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 2 && answer16.trim() && (
             <button
               onClick={handleNextStep}
@@ -105,6 +108,7 @@ export default function Question4() {
             onChange={(e) => setAnswer17(e.target.value)}
             className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 3 && !answer17.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 3 && answer17.trim() && (
             <button
               onClick={handleNextStep}
@@ -120,7 +124,7 @@ export default function Question4() {
       {step >= 4 && (
         <div className="flex flex-col items-center text-center animate-fadeIn mb-20">
           <p className="  text-white font-bold mb-6">
-            보고싶은 영화 있어? 아니면 기다리는 영화?
+            내년에 보고 싶은 영화나 기다리는 영화 있어?
           </p>
           <input
             type="text"
@@ -128,6 +132,7 @@ export default function Question4() {
             onChange={(e) => setAnswer18(e.target.value)}
             className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 4 && !answer18.trim() && <SkipButton onClick={handleNextPage} />}
           {step === 4 && answer18.trim() && (
             <button
               onClick={handleNextPage}

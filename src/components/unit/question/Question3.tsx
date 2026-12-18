@@ -1,5 +1,6 @@
 import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
+import SkipButton from "../../common/skip/SkipButton";
 
 export default function Question3() {
   const [answer10, setAnswer10] = useState<string>(""); // 질문 1
@@ -63,15 +64,16 @@ export default function Question3() {
       {/* 첫 번째 질문 */}
       <div className="flex flex-col items-center text-center animate-fadeIn mb-20">
         <p className="  text-white font-bold mb-6">
-          가장 많이 들었던 노래는 뭐야? <br /> (YouTube Music Recap 등
-          활용해봐!)
+          올해 가장 많이 들은 노래는? <br /> (연말 결산 기능을 참고해 봐!)
         </p>
         <input
           type="text"
           value={answer10}
           onChange={(e) => setAnswer10(e.target.value)}
-          className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
+          placeholder="예: 아이유 - 밤편지"
+          className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none placeholder-white placeholder-opacity-50"
         />
+        {step === 1 && !answer10.trim() && <SkipButton onClick={handleNextStep} />}
         {step === 1 && answer10.trim() && (
           <button
             onClick={handleNextStep}
@@ -100,7 +102,8 @@ export default function Question3() {
               />
             ))}
           </div>
-          {step === 2 && answer11.every((ans) => ans.trim() !== "") && (
+          {step === 2 && !(answer11[0] && answer11[0].trim()) && <SkipButton onClick={handleNextStep} />}
+          {step === 2 && answer11[0] && answer11[0].trim() !== "" && (
             <button
               onClick={handleNextStep}
               className="  text-white mt-4 hover:scale-150 transition-transform duration-300"
@@ -115,7 +118,7 @@ export default function Question3() {
       {step >= 3 && (
         <div className="flex flex-col items-center text-center animate-fadeIn mb-20">
           <p className="  text-white font-bold mb-6">
-            가장 좋았던 영상은? (아예 링크를 써줘도 좋아!)
+            올해 가장 좋았던 영상은? 링크를 붙여도 좋아!
           </p>
           <input
             type="text"
@@ -123,6 +126,7 @@ export default function Question3() {
             onChange={(e) => setAnswer12(e.target.value)}
             className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 3 && !answer12.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 3 && answer12.trim() && (
             <button
               onClick={handleNextStep}
@@ -146,6 +150,7 @@ export default function Question3() {
             onChange={(e) => setAnswer13(e.target.value)}
             className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 4 && !answer13.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 4 && answer13.trim() && (
             <button
               onClick={handleNextStep}
@@ -160,13 +165,15 @@ export default function Question3() {
       {/* 다섯 번째 질문 */}
       {step >= 5 && (
         <div className="flex flex-col items-center text-center animate-fadeIn mb-20">
-          <p className="  text-white font-bold mb-6">내년에 들을 첫 곡</p>
+          <p className="  text-white font-bold mb-6">2027년에 들을 첫 곡은?</p>
           <input
             type="text"
             value={answer14}
             onChange={(e) => setAnswer14(e.target.value)}
-            className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
+            placeholder="예: 가수 - 곡"
+            className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none placeholder-white placeholder-opacity-50"
           />
+          {step === 5 && !answer14.trim() && <SkipButton onClick={handleNextPage} />}
           {step === 5 && answer14.trim() && (
             <button
               onClick={handleNextPage}

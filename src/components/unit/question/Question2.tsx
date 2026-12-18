@@ -1,5 +1,6 @@
 import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
+import SkipButton from "../../common/skip/SkipButton";
 
 export default function Question2() {
   const [answer4, setAnswer4] = useState<string>(""); // 질문 1
@@ -77,6 +78,7 @@ export default function Question2() {
           onChange={(e) => setAnswer4(e.target.value)}
           className="text-center w-2/3 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
         />
+        {step === 1 && !answer4.trim() && <SkipButton onClick={handleNextStep} />}
         {step === 1 && answer4.trim() && (
           <button
             onClick={handleNextStep}
@@ -99,6 +101,7 @@ export default function Question2() {
             onChange={(e) => setAnswer5(e.target.value)}
             className="text-center w-2/3 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 2 && !answer5.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 2 && answer5.trim() && (
             <button
               onClick={handleNextStep}
@@ -114,7 +117,7 @@ export default function Question2() {
       {step >= 3 && (
         <div className="flex flex-col items-center text-center animate-fadeIn mb-20">
           <p className="  text-white font-bold mb-6">
-            올해 새로 친해진 사람이 있어, 그건 ...
+            올해 새로 친해진 사람은?
           </p>
           <input
             type="text"
@@ -122,6 +125,7 @@ export default function Question2() {
             onChange={(e) => setAnswer6(e.target.value)}
             className="text-center w-2/3 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 3 && !answer6.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 3 && answer6.trim() && (
             <button
               onClick={handleNextStep}
@@ -144,6 +148,7 @@ export default function Question2() {
             onChange={(e) => setAnswer7(e.target.value)}
             className="text-center w-2/3 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 4 && !answer7.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 4 && answer7.trim() && (
             <button
               onClick={handleNextStep}
@@ -160,7 +165,7 @@ export default function Question2() {
         <div className="flex flex-col items-center text-center animate-fadeIn mb-20">
           <p className="  text-white font-bold mb-6">
             연락하고 싶은데 못 한 사람, <br />
-            아쉬움이 남는 사람이 있다면 이 사람이야.
+            아쉬움이 남는 사람이 있다면?
           </p>
           <input
             type="text"
@@ -168,6 +173,7 @@ export default function Question2() {
             onChange={(e) => setAnswer8(e.target.value)}
             className="text-center w-2/3 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 5 && !answer8.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 5 && answer8.trim() && (
             <button
               onClick={handleNextStep}
@@ -194,7 +200,8 @@ export default function Question2() {
                 placeholder={`${index + 1}위`}
               />
             ))}
-            {answer9.every((ans) => ans.trim() !== "") && (
+            {!(answer9[0] && answer9[0].trim()) && <SkipButton onClick={handleNextPage} />}
+            {answer9[0] && answer9[0].trim() !== "" && (
               <button
                 onClick={handleNextPage}
                 className="  text-white mt-4 hover:scale-150 transition-transform duration-300"

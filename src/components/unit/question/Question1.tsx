@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/router";
 import { useState, useEffect, useRef } from "react";
+import SkipButton from "../../common/skip/SkipButton";
 
 export default function Question1() {
   const [isFlipping, setIsFlipping] = useState(false);
@@ -82,7 +83,7 @@ export default function Question1() {
       {/* 첫 번째 질문 */}
       <div className="text-center">
         <p className="text-white font-bold mb-6 animate-fadeIn">
-          올해 2026년... 한 마디로 말하자면,
+          2026년을 한 마디로 말하면?
         </p>
         <textarea
           value={answer1}
@@ -90,6 +91,7 @@ export default function Question1() {
           className="text-center w-2/3 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none resize-none"
           rows={1}
         />
+        {step === 1 && !answer1.trim() && <SkipButton onClick={handleNextStep} />}
         {answer1.trim() && step === 1 && (
           <button
             onClick={handleNextStep}
@@ -112,6 +114,7 @@ export default function Question1() {
             className="text-center w-full text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none resize-none"
             rows={1}
           />
+          {step === 2 && !answer2.trim() && <SkipButton onClick={handleNextStep} />}
           {answer2.trim() && step === 2 && (
             <button
               onClick={handleNextStep}
@@ -143,8 +146,9 @@ export default function Question1() {
                 placeholder={`${index + 1}위`}
               />
             ))}
-            {/* 세 개의 답변이 모두 입력되었을 때만 버튼 표시 */}
-            {answer3.every((ans) => ans.trim() !== "") && (
+            {/* 첫 칸이 입력되면 버튼 표시 */}
+            {!(answer3[0] && answer3[0].trim()) && <SkipButton onClick={handleNextPage} />}
+            {answer3[0] && answer3[0].trim() !== "" && (
               <button
                 onClick={handleNextPage}
                 className="  text-white hover:scale-150 transition-transform duration-300 mt-4"

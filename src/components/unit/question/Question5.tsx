@@ -1,5 +1,6 @@
 import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
+import SkipButton from "../../common/skip/SkipButton";
 
 export default function Question5() {
   const [answer19, setAnswer19] = useState<string>(""); // 질문 1
@@ -63,6 +64,7 @@ export default function Question5() {
           onChange={(e) => setAnswer19(e.target.value)}
           className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
         />
+        {step === 1 && !answer19.trim() && <SkipButton onClick={handleNextStep} />}
         {step === 1 && answer19.trim() && (
           <button
             onClick={handleNextStep}
@@ -86,6 +88,7 @@ export default function Question5() {
             onChange={(e) => setAnswer20(e.target.value)}
             className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 2 && !answer20.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 2 && answer20.trim() && (
             <button
               onClick={handleNextStep}
@@ -107,6 +110,7 @@ export default function Question5() {
             onChange={(e) => setAnswer21(e.target.value)}
             className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 3 && !answer21.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 3 && answer21.trim() && (
             <button
               onClick={handleNextStep}
@@ -121,13 +125,14 @@ export default function Question5() {
       {/* 네 번째 질문 */}
       {step >= 4 && (
         <div className="flex flex-col items-center text-center animate-fadeIn mb-20">
-          <p className="  text-white font-bold mb-6">새로 생긴 취미가 있어?</p>
+          <p className="  text-white font-bold mb-6">올해 새로 시작한 취미가 있어?</p>
           <input
             type="text"
             value={answer22}
             onChange={(e) => setAnswer22(e.target.value)}
             className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 4 && !answer22.trim() && <SkipButton onClick={handleNextStep} />}
           {step === 4 && answer22.trim() && (
             <button
               onClick={handleNextStep}
@@ -151,6 +156,7 @@ export default function Question5() {
             onChange={(e) => setAnswer23(e.target.value)}
             className="text-center min-w-2/3 max-w-[800px] w-3/4 text-white p-2 border-b-2 border-white bg-transparent   focus:outline-none"
           />
+          {step === 5 && !answer23.trim() && <SkipButton onClick={handleNextPage} />}
           {step === 5 && answer23.trim() && (
             <button
               onClick={handleNextPage}
