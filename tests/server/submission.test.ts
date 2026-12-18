@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { buildResponseDoc, idInput, songKeyword, validateSubmission } from "../../src/server/submission";
+
+const url = (n: string) => `https://res.cloudinary.com/dhui5qhc7/image/upload/v1/adieu/2026/d/${n}.jpg`;
+const valid = () => ({
+  name: " 지우 ",
+  draftId: "draft-1234-abcd",
+  answers: { answer1: "버텼다", answer3: '["제주",""]', answer10: "", answer11: ["윤슬밴드 - 여름 끝"], answer19: "떡볶이" },
+  photos: { main: url("m"), more: ["1", "2", "3", "4", "5"].map(url) },
+  previousPublicId: "old1234",
+  secret: " 고등어구이 ",
+});
+
+describe("validateSubmission", () => {
+  it("정상 입력을 정리한다", () => {
+    const r = validateSubmission(valid());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.name).toBe("지우");
+    expect(r.value.answers.answer3).toEqual(["제주"]);
+    expect(r.value.answers.answer23).toBe("");
+    expect(r.value.secret).toBe("고등어구이");
+  });
+  it("이름, draftId, 사진, 비밀 단어를 검사한다", () => {
+    expect(validateSubmission({ ...valid(), name: " " }).ok).toBe(false);
+    expect(validateSubmission({ ...valid(), draftId: "../x" }).ok).toBe(false);
+    expect(validateSubmission({ ...valid(), photos: null }).ok).toBe(false);
+    expect(validateSubmission({ ...valid(), photos: { main: url("m"), more: ["1", "2", "3", "4"].map(url) } }).ok).toBe(false);
+    expect(validateSubmission({ ...valid(), photos: { main: "https://evil.example/a.jpg", more: ["1", "2", "3", "4", "5"].map(url) } }).ok).toBe(false);
+    expect(validateSubmission({ ...valid(), secret: "abc" }).ok).toBe(false);
+    expect(validateSubmission({ ...valid(), secret: "가".repeat(65) }).ok).toBe(false);
+  });
+  it("previousPublicId는 형식이 아니면 null", () => {
+    const r = validateSubmission({ ...valid(), previousPublicId: "../../x" });
+    expect(r.ok && r.value.previousPublicId).toBeNull();
+  });
+});
+
+describe("submission helpers", () => {
+  it("songKeyword는 answer10, 없으면 answer11 첫 곡", () => {
+    const r = validateSubmission(valid());
+    if (!r.ok) throw new Error("invalid");
+    expect(songKeyword(r.value.answers)).toBe("윤슬밴드 - 여름 끝");
+  });
+  it("idInput은 소울푸드로 answer19를 쓴다", () => {
+    const r = validateSubmission(valid());
+    if (!r.ok) throw new Error("invalid");
+    expect(idInput(r.value).soulFood).toBe("떡볶이");
+  });
+  it("buildResponseDoc은 2026 필드를 채운다", () => {
+    const r = validateSubmission(valid());
+    if (!r.ok) throw new Error("invalid");
+    const doc = buildResponseDoc(r.value, { publicId: "pid12345", songVideoId: null, previousPublicId: null, createdAt: "TS" });
+    expect(doc).toMatchObject({
+      publicId: "pid12345",
+      name: "지우",
+      reflectionYear: 2026,
+      questionSetVersion: "adieu-2025-v1",
+      songVideoId: null,
+      previousPublicId: null,
+      draftId: "draft-1234-abcd",
+      createdAt: "TS",
+      answer1: "버텼다",
+    });
+    expect(doc).not.toHaveProperty("secret");
+  });
+});
