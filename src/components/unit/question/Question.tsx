@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { OPERATOR_CONTACT } from "../../../config/site";
 import { extractPublicId } from "../../../features/pastLink/extractPublicId";
 import { getOrCreateDraftId } from "../../../features/record/draft";
 import { NAME_KEY, PREVIOUS_KEY } from "../../../features/record/storage";
@@ -121,15 +120,7 @@ export default function Question() {
               {status === "checking" ? "찾는 중…" : "연결하기"}
             </button>
           )}
-          {status === "failed" && (
-            <div className="text-sm space-y-2">
-              <p>{message}</p>
-              <p className="opacity-80">
-                링크도 비밀 단어도 기억나지 않으면 운영자에게 문의해 주세요.
-                {OPERATOR_CONTACT && <> ({OPERATOR_CONTACT})</>}
-              </p>
-            </div>
-          )}
+          {status === "failed" && <p className="text-sm">{message}</p>}
           {status !== "found" && (
             <button onClick={() => start(null)} className="text-xs underline opacity-70">
               비교 없이 계속하기

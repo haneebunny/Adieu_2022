@@ -23,10 +23,7 @@
 - [ ] `src/components/unit/ending/Ending.tsx`(2025 뉴스 엔딩)에 YouTube API 키가 하드코딩되어 있고 git 기록에도 남아 있다. Google Cloud 콘솔에서 그 키에 HTTP 리퍼러 제한을 걸거나, 새 키로 교체한다
 - [ ] 새 `YOUTUBE_API_KEY`는 별도 키로 만들고 YouTube Data API만 허용한다
 
-## 5. 운영자 연락처
-- [ ] `src/config/site.ts`의 `OPERATOR_CONTACT`에 연락처를 적는다(예: "인스타그램 @…")
-
-## 6. 미리보기 배포 후 확인 (실제 휴대폰)
+## 5. 미리보기 배포 후 확인 (실제 휴대폰)
 - [ ] 아이폰 Safari: 이름 → 처음이에요 → 질문 넘어가기 → 큰 사진(HEIC 포함) 대표 1장 + 6장 → 비밀 단어 → 제출 → 라디오
 - [ ] 갤럭시 Chrome/삼성 인터넷: 같은 흐름
 - [ ] 2025 결과 링크 하나로 "했어요 → 연결하기" 성공 → 엔딩에 「1년 전 오늘」 코너가 나오는지
