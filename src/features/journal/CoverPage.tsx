@@ -1,19 +1,24 @@
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
-import { extractPublicId } from "../pastLink/extractPublicId";
+import { useEffect, useRef, useState } from "react";
 import { getOrCreateDraftId } from "../record/draft";
 import { NAME_KEY, PREVIOUS_KEY } from "../record/storage";
 import JournalFrame from "./components/JournalFrame";
 import styles from "./components/journal.module.css";
 import { resumeHref } from "./progress";
 
-type Past = "none" | "first" | "linking" | "checking" | "found" | "failed";
+type Past = "none" | "first" | "checking" | "found" | "failed";
+
+function formatDate(date: unknown): string {
+  const m = typeof date === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(date) : null;
+  return m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일에 쓴 ` : "";
+}
 
 export default function CoverPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [past, setPast] = useState<Past>("none");
-  const [link, setLink] = useState("");
+  const [foundDate, setFoundDate] = useState("");
+  const reqRef = useRef(0);
   const [linkedId, setLinkedId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
 
@@ -27,28 +32,39 @@ export default function CoverPage() {
   }, []);
 
   const connect = async () => {
-    const publicId = extractPublicId(link);
-    if (!publicId) {
-      setPast("failed");
-      setMessage("링크나 아이디를 다시 확인해 주세요.");
+    if (past === "found" || past === "checking") return;
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setPast("none");
+      setMessage("먼저 이름을 적어 주세요.");
       return;
     }
+    const id = ++reqRef.current;
     setPast("checking");
+    setMessage("");
     try {
-      const res = await fetch("/api/past-record/link", {
+      const res = await fetch("/api/past-record/find", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, publicId }),
+        body: JSON.stringify({ name: trimmed }),
       });
       const json = await res.json().catch(() => ({}));
-      if (res.ok && json.ok) {
-        setLinkedId(publicId);
+      if (id !== reqRef.current) return;
+      if (res.ok && json.ok && json.publicId) {
+        setLinkedId(json.publicId);
+        setFoundDate(formatDate(json.date));
         setPast("found");
       } else {
+        setLinkedId(null);
         setPast("failed");
-        setMessage(json.message || "작년 기록을 찾지 못했어요.");
+        setMessage(
+          res.status === 404
+            ? "이 이름으로 된 작년 기록이 없어요. 작년에 쓴 이름과 똑같이 적어 주세요. 비교 없이 계속할 수도 있어요."
+            : json.message || "잠시 후 다시 시도해 주세요.",
+        );
       }
     } catch {
+      if (id !== reqRef.current) return;
       setPast("failed");
       setMessage("잠시 후 다시 시도해 주세요.");
     }
@@ -61,7 +77,8 @@ export default function CoverPage() {
     router.push(resumeHref(localStorage));
   };
 
-  const canStart = name.trim() !== "" && (past === "first" || past === "found" || past === "failed");
+  const checking = past === "checking";
+  const canStart = name.trim() !== "" && (past === "first" || past === "found" || past === "failed" || checking);
 
   return (
     <JournalFrame image="/img/river_0.webp" topbar={null}>
@@ -80,37 +97,37 @@ export default function CoverPage() {
           placeholder="이름"
           onChange={(e) => {
             setName(e.target.value);
+            if (past === "found" || past === "failed" || past === "checking") {
+              reqRef.current++;
+              setPast("none");
+              setLinkedId(null);
+            }
+            setMessage("");
             localStorage.setItem(NAME_KEY, e.target.value);
           }}
         />
         <div className={styles.note}>이름을 적어 주세요</div>
 
-        {name.trim() && (
+        {(
           <div style={{ marginTop: 24 }}>
             <div className={styles.sub} style={{ marginTop: 0 }}>작년에도 Adieu 했어요?</div>
             <div style={{ marginTop: 10 }}>
-              <button type="button" className={`${styles.pill} ${past === "linking" || past === "checking" || past === "found" || past === "failed" ? styles.pillOn : ""}`} onClick={() => setPast(past === "found" ? "found" : "linking")}>
+              <button type="button" className={`${styles.pill} ${past === "checking" || past === "found" || past === "failed" ? styles.pillOn : ""}`} disabled={checking} onClick={connect}>
                 했어요
               </button>
-              <button type="button" className={`${styles.pill} ${past === "first" ? styles.pillOn : ""}`} onClick={() => { setPast("first"); setLinkedId(null); }}>
+              <button type="button" className={`${styles.pill} ${past === "first" ? styles.pillOn : ""}`} disabled={checking} onClick={() => { reqRef.current++; setPast("first"); setLinkedId(null); setMessage(""); }}>
                 처음이에요
               </button>
             </div>
-            {(past === "linking" || past === "checking" || past === "failed") && (
-              <div style={{ marginTop: 14 }}>
-                <input aria-label="작년 결과 링크" className={styles.sign} value={link} placeholder="작년 결과 링크나 아이디" onChange={(e) => setLink(e.target.value)} />
-                <button type="button" className={styles.pill} style={{ marginTop: 10 }} disabled={past === "checking" || !link.trim()} onClick={connect}>
-                  {past === "checking" ? "찾는 중…" : "연결하기"}
-                </button>
-                {past === "failed" && <div className={styles.note}>{message} 비교 없이 계속할 수도 있어요.</div>}
-              </div>
-            )}
-            {past === "found" && <div className={styles.note}>작년 기록을 찾았어요. 엔딩에서 같이 들려줄게요.</div>}
+            {past === "checking" && <div className={styles.note}>작년 기록을 찾는 중…</div>}
+            {past === "failed" && <div className={styles.note}>{message}</div>}
+            {past === "none" && message && <div className={styles.note}>{message}</div>}
+            {past === "found" && <div className={styles.note}>{foundDate}작년 기록을 찾았어요 ✦</div>}
           </div>
         )}
 
         {canStart && (
-          <button type="button" className={`${styles.pill} ${styles.start}`} onClick={start}>
+          <button type="button" className={`${styles.pill} ${styles.start}`} disabled={checking} onClick={start}>
             펜을 들다
           </button>
         )}

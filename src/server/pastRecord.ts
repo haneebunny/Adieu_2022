@@ -26,3 +26,20 @@ export function toCandidate(data: Record<string, any>): PastCandidate {
     createdAt,
   };
 }
+
+/** 이름이 맞는 작년 기록 중 가장 최근 것을 고른다. 없으면 null. */
+export function pickPastRecord(
+  inputName: string,
+  rows: Array<{ publicId: string; data: Record<string, any> }>,
+): { publicId: string; createdAt: Date } | null {
+  let best: { publicId: string; createdAt: Date } | null = null;
+  for (const row of rows) {
+    if (typeof row.publicId !== "string" || !/^[a-z0-9]{4,32}$/i.test(row.publicId)) continue;
+    const candidate = toCandidate(row.data);
+    if (!checkPastRecord(inputName, candidate)) continue;
+    if (!best || candidate.createdAt.getTime() > best.createdAt.getTime()) {
+      best = { publicId: row.publicId, createdAt: candidate.createdAt };
+    }
+  }
+  return best;
+}
