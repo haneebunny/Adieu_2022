@@ -1,5 +1,5 @@
-import QuestionEnd from "../../../src/components/unit/question/Question_end";
+import SealPage from "../../../src/features/journal/SealPage";
 
-export default function QuestionEndPage() {
-  return <QuestionEnd />;
+export default function RiverEndPage() {
+  return <SealPage />;
 }

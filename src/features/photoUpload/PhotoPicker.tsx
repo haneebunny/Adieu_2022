@@ -70,7 +70,7 @@ export default function PhotoPicker({ userName, onReadyChange }: Props) {
   };
 
   const card = (item: PhotoItem, size: string) => (
-    <div key={item.id} className="relative">
+    <div key={item.id} className="relative bg-white p-1.5 pb-5 shadow-[0_6px_14px_rgba(0,0,0,.35)]" style={{ transform: `rotate(${item.id.charCodeAt(item.id.length - 1) % 2 ? 2 : -2}deg)` }}>
       <img src={item.previewUrl} alt="" className={`${size} object-cover rounded-lg ${item.status === "done" ? "" : "opacity-60"}`} />
       <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-xs text-white">{STATUS_LABEL[item.status]}</span>
       <button
@@ -95,8 +95,8 @@ export default function PhotoPicker({ userName, onReadyChange }: Props) {
   );
 
   return (
-    <div className="flex flex-col items-center text-center text-white">
-      <label className="inline-block bg-white text-black px-4 py-2 rounded-lg cursor-pointer mb-4">
+    <div className="flex flex-col items-center text-center text-[#2a1c0e]">
+      <label className="inline-block border border-[#2a1c0e] rounded-full px-5 py-2 cursor-pointer mb-4 min-h-[44px]">
         대표 사진 선택
         <input type="file" accept="image/*" onChange={pickMain} className="hidden" />
       </label>
@@ -104,7 +104,7 @@ export default function PhotoPicker({ userName, onReadyChange }: Props) {
       {main && (
         <div className="mb-6 flex flex-col items-center">
           <p>✨{userName}의 2026년✨</p>
-          {card(main, "w-64 h-64")}
+          {card(main, "w-56 h-56")}
           <p>↑당신 멋져↑</p>
         </div>
       )}
@@ -116,12 +116,12 @@ export default function PhotoPicker({ userName, onReadyChange }: Props) {
           <p className="mb-2">
             {summary.moreDone} / 최소 {MIN_MORE}장 · 최대 {MAX_MORE}장
           </p>
-          <label className="inline-block bg-white text-black px-4 py-2 rounded cursor-pointer mb-2">
+          <label className="inline-block border border-[#2a1c0e] rounded-full px-5 py-2 cursor-pointer mb-2 min-h-[44px]">
             파일 선택
             <input type="file" accept="image/*" multiple onChange={pickMore} className="hidden" />
           </label>
           {notice && <p className="text-sm mb-2">{notice}</p>}
-          {more.length > 0 && <div className="w-3/4 grid grid-cols-3 gap-4 mb-6">{more.map((i) => card(i, "w-32 h-32"))}</div>}
+          {more.length > 0 && <div className="w-full grid grid-cols-3 gap-3 mb-6">{more.map((i) => card(i, "w-24 h-24"))}</div>}
         </>
       )}
     </div>

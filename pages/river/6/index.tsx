@@ -1,5 +1,5 @@
-import Question6 from "../../../src/components/unit/question/Question6";
+import PhotoPage from "../../../src/features/journal/PhotoPage";
 
-export default function Question6Page() {
-  return <Question6 />;
+export default function RiverPhotoPage() {
+  return <PhotoPage />;
 }
