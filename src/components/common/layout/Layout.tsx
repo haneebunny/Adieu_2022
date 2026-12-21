@@ -15,7 +15,7 @@ const ProgressLayout: React.FC<ProgressLayoutProps> = ({
 
   // 현재 단계 계산
   const currentStep =
-    router.pathname === "/river"
+    router.pathname === "/"
       ? 1 // 첫 페이지는 1
       : parseInt(router.pathname.split("/")[2], 10) + 1; // 나머지는 +1
 
@@ -32,7 +32,7 @@ const ProgressLayout: React.FC<ProgressLayoutProps> = ({
             <div className="flex gap-1 md:gap-2">
               {[...Array(totalSteps)].map((_, index) => (
                 <Link
-                  href={index === 0 ? `/river` : `/river/${index}`}
+                  href={index === 0 ? `/` : `/river/${index}`}
                   key={index}
                   className={`w-5 h-5 sm:w-4 sm:h-4 md:w-8 md:h-8 flex items-center justify-center rounded-full text-xs sm:text-sm ${
                     index + 1 < currentStep

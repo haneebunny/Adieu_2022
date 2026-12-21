@@ -22,4 +22,8 @@ module.exports = {
   images: {
     unoptimized: true, // 이미지 최적화 비활성화
   },
+  // 첫 화면은 / 하나다. 예전 /river 링크로 와도 / 로 보낸다(장 페이지 /river/N 등은 그대로).
+  async redirects() {
+    return [{ source: "/river", destination: "/", permanent: false }];
+  },
 };
