@@ -1,5 +1,5 @@
-import Question5 from "../../../src/components/unit/question/Question5";
+import ChapterPage from "../../../src/features/journal/ChapterPage";
 
-export default function Question5Page() {
-  return <Question5 />;
+export default function Chapter5Page() {
+  return <ChapterPage chapter={5} />;
 }
