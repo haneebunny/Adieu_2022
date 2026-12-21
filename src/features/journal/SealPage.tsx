@@ -24,15 +24,24 @@ export default function SealPage() {
   const [error, setError] = useState("");
   const [needPhotos, setNeedPhotos] = useState(false);
   const [publicId, setPublicId] = useState<string | null>(null);
+  const [existing, setExisting] = useState(false);
   const endCover = useCallback(() => setPhase("sheet"), []);
   const secretOk = Array.from(secret.trim()).length >= MIN_SECRET;
 
   useEffect(() => {
     if (phase !== "sheet" || !writer || !qRef.current || qRef.current.childNodes.length) return;
+    let alive = true;
     const t = setTimeout(() => {
-      if (qRef.current) writer.write(qRef.current, "내년에 이 기록을 찾을 비밀 단어를 정해 줘").then(() => writer.away());
+      if (!alive || !qRef.current) return;
+      writer.write(qRef.current, "내년에 이 기록을 찾을 비밀 단어를 정해 줘").then(() => {
+        if (alive && !(document.activeElement instanceof HTMLTextAreaElement)) writer.away();
+      });
     }, 650);
-    return () => clearTimeout(t);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+      writer.clear();
+    };
   }, [phase, writer]);
 
   const seal = async () => {
@@ -50,7 +59,10 @@ export default function SealPage() {
       }
       const res = await fetch("/api/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const json = await res.json().catch(() => ({}));
-      if (res.ok && json.publicId) setPublicId(json.publicId);
+      if (res.ok && json.publicId) {
+        setExisting(json.existing === true);
+        setPublicId(json.publicId);
+      }
       else {
         setError(json.message || "저장 중 문제가 생겼어요. 다시 보내 주세요.");
         if (res.status === 400 && /사진/.test(json.message || "")) setNeedPhotos(true);
@@ -93,13 +105,19 @@ export default function SealPage() {
           <div className={styles.question} style={{ minHeight: 0 }}>올해의 기록을 봉인했어요</div>
           <p style={{ marginTop: 16, fontSize: 13 }}>내 결과 링크</p>
           <p style={{ wordBreak: "break-all", fontSize: 13, background: "rgba(255,255,255,.35)", padding: 8, borderRadius: 6 }}>{`${window.location.origin}/river/ending_credit/${publicId}`}</p>
-          <p style={{ marginTop: 12, fontSize: 13 }}>내 비밀 단어</p>
-          <p style={{ fontSize: 20, fontFamily: "'Nanum Myeongjo', serif", fontWeight: 700 }}>{secret.trim()}</p>
-          <p style={{ marginTop: 12, fontSize: 12, color: "#6b4a24" }}>
-            내년에 작년 기록을 찾을 때 필요해요. 캡처해 두세요!
-            <br />
-            (둘 중 하나만 있어도 찾을 수 있어요)
-          </p>
+          {existing ? (
+            <p style={{ marginTop: 12, fontSize: 13 }}>이미 처음 정한 비밀 단어로 봉인돼 있어요. 그 단어나 위 링크로 찾을 수 있어요.</p>
+          ) : (
+            <>
+              <p style={{ marginTop: 12, fontSize: 13 }}>내 비밀 단어</p>
+              <p style={{ fontSize: 20, fontFamily: "'Nanum Myeongjo', serif", fontWeight: 700 }}>{secret.trim()}</p>
+              <p style={{ marginTop: 12, fontSize: 12, color: "#6b4a24" }}>
+                내년에 작년 기록을 찾을 때 필요해요. 캡처해 두세요!
+                <br />
+                (둘 중 하나만 있어도 찾을 수 있어요)
+              </p>
+            </>
+          )}
           <button type="button" className={styles.leave} style={{ marginTop: 20 }} onClick={() => router.push(`/river/finale/${publicId}`)}>
             라디오 켜기
           </button>

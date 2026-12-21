@@ -16,9 +16,9 @@ const STATUS_LABEL: Record<PhotoItem["status"], string> = {
 
 const newId = (slot: PhotoSlot) => `${slot}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-type Props = { userName: string | null; onReadyChange(ready: boolean): void };
+type Props = { userName: string | null; onReadyChange(ready: boolean): void; onBusyChange?(busy: boolean): void };
 
-export default function PhotoPicker({ userName, onReadyChange }: Props) {
+export default function PhotoPicker({ userName, onReadyChange, onBusyChange }: Props) {
   const [items, setItems] = useState<PhotoItem[]>([]);
   const [notice, setNotice] = useState("");
   const queueRef = useRef<ReturnType<typeof createUploadQueue> | null>(null);
@@ -44,6 +44,9 @@ export default function PhotoPicker({ userName, onReadyChange }: Props) {
   useEffect(() => {
     onReadyChange(summary.canProceed);
   }, [summary.canProceed, onReadyChange]);
+  useEffect(() => {
+    if (onBusyChange) onBusyChange(summary.busy);
+  }, [summary.busy, onBusyChange]);
 
   const main = items.find((i) => i.slot === "main");
   const more = items.filter((i) => i.slot === "more");

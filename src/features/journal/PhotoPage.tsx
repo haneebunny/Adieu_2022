@@ -14,16 +14,26 @@ export default function PhotoPage() {
   const writer = useInkWriter(rootRef, reduced);
   const [phase, setPhase] = useState<"cover" | "sheet">("cover");
   const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
   useEffect(() => setUserName(localStorage.getItem("name")), []);
   const endCover = useCallback(() => setPhase("sheet"), []);
   const onReadyChange = useCallback((v: boolean) => setReady(v), []);
+  const onBusyChange = useCallback((v: boolean) => setBusy(v), []);
   useEffect(() => {
     if (phase !== "sheet" || !writer || !qRef.current || qRef.current.childNodes.length) return;
+    let alive = true;
     const t = setTimeout(() => {
-      if (qRef.current) writer.write(qRef.current, "올해의 대표 사진을 정하자면?").then(() => writer.away());
+      if (!alive || !qRef.current) return;
+      writer.write(qRef.current, "올해의 대표 사진을 정하자면?").then(() => {
+        if (alive && !(document.activeElement instanceof HTMLTextAreaElement)) writer.away();
+      });
     }, 650);
-    return () => clearTimeout(t);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+      writer.clear();
+    };
   }, [phase, writer]);
 
   return (
@@ -33,9 +43,11 @@ export default function PhotoPage() {
         <div className={`${styles.sheet} ${styles.sheetIn}`}>
           <div className={styles.label}>{chapterLabel(PHOTO_CHAPTER)}</div>
           <div ref={qRef} className={`${styles.question} j-ink-q`} />
-          <PhotoPicker userName={userName} onReadyChange={onReadyChange} />
+          <PhotoPicker userName={userName} onReadyChange={onReadyChange} onBusyChange={onBusyChange} />
           <div className={styles.actions} style={{ justifyContent: "center" }}>
-            {ready ? (
+            {ready && busy ? (
+              <span className={styles.note} style={{ color: "#6b4a24" }}>아직 올리는 중이에요…</span>
+            ) : ready ? (
               <Link href="/river/end" className={styles.leave} style={{ display: "inline-flex", alignItems: "center" }}>
                 다 골랐어!
               </Link>

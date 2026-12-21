@@ -24,7 +24,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const db = adminDb();
     const responseRef = db.collection("responses").doc(`draft-${s.draftId}`);
     const existing = await responseRef.get();
-    if (existing.exists) return res.status(200).json({ publicId: existing.get("publicId") });
+    if (existing.exists) return res.status(200).json({ publicId: existing.get("publicId"), existing: true });
 
     let previousPublicId: string | null = null;
     if (s.previousPublicId) {
@@ -50,7 +50,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     } catch (error: any) {
       if (error && error.code === ALREADY_EXISTS) {
         const again = await responseRef.get();
-        if (again.exists) return res.status(200).json({ publicId: again.get("publicId") });
+        if (again.exists) return res.status(200).json({ publicId: again.get("publicId"), existing: true });
       }
       throw error;
     }
