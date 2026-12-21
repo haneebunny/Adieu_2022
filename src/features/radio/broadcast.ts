@@ -81,3 +81,12 @@ export function lightStyleFor(segmentId: string): "normal" | "warm" | "dim" {
   if (/^3-[2-7]$/.test(segmentId)) return "warm";
   return "normal";
 }
+
+/** 끝 화면 더미와 크게 보기 순서: 대표, 장면 사진, 나머지. 빈 값과 겹치는 주소는 한 번만 넣는다. */
+export function allPhotos(plan: { main: string | null; scenes: string[]; pile: string[] }): string[] {
+  const out: string[] = [];
+  [plan.main, ...plan.scenes, ...plan.pile].forEach((src) => {
+    if (src && out.indexOf(src) < 0) out.push(src);
+  });
+  return out;
+}

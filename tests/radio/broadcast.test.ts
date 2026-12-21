@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cornersOf, lightStyleFor, photoPlan, skyFromAnswers, splitQuotes, toBeats } from "../../src/features/radio/broadcast";
+import { allPhotos, cornersOf, lightStyleFor, photoPlan, skyFromAnswers, splitQuotes, toBeats } from "../../src/features/radio/broadcast";
 import type { Segment } from "../../src/features/radio/radioScript";
 import { skyPointFor } from "../../src/features/journal/sky/skyStore";
 
@@ -154,5 +154,28 @@ describe("lightStyleFor", () => {
     expect(lightStyleFor("3-6")).toBe("dim");
     ["3-2", "3-3", "3-4", "3-5", "3-7"].forEach((id) => expect(lightStyleFor(id)).toBe("warm"));
     ["3-1", "3-8", "3-empty", "1-3", "2-4-0", "4-player", "13-2"].forEach((id) => expect(lightStyleFor(id)).toBe("normal"));
+  });
+});
+
+describe("allPhotos", () => {
+  it("대표, 장면 사진, 나머지 순서로 모은다", () => {
+    const plan = photoPlan({ main: "m", more: ["a", "b", "c", "d", "e"] }, 3);
+    expect(allPhotos(plan)).toEqual(["m", "a", "b", "c", "d", "e"]);
+  });
+
+  it("대표가 없으면 장면 사진부터 시작한다", () => {
+    expect(allPhotos(photoPlan({ more: ["a", "b"] }, 1))).toEqual(["a", "b"]);
+  });
+
+  it("겹치는 주소와 빈 값은 한 번만, 또는 빼고 넣는다", () => {
+    expect(allPhotos({ main: "a", scenes: ["a", "", "b"], pile: ["b", "c", null as unknown as string] })).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("사진이 없으면 빈 목록이다", () => {
+    expect(allPhotos(photoPlan(null, 3))).toEqual([]);
   });
 });

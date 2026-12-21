@@ -172,9 +172,6 @@
   mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 90%, transparent 100%);
   transition: opacity 0.8s ease;
 }
-.withDock .stage {
-  bottom: 290px;
-}
 .stageHidden {
   opacity: 0;
   pointer-events: none;
@@ -266,17 +263,12 @@
   letter-spacing: 0.2em;
   color: rgba(243, 230, 200, 0.6);
 }
-.listen {
-  margin-top: 20px;
-  min-height: 44px;
-  padding: 0 24px;
-  border: 1px solid rgba(242, 196, 107, 0.75);
-  border-radius: 22px;
-  background: rgba(7, 6, 5, 0.35);
-  color: #f3e6c8;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
+.nowPlaying {
+  margin: 14px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: rgba(243, 230, 200, 0.7);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
 }
 .beat .mainPhoto {
   margin-top: 22px;
@@ -295,59 +287,64 @@
   pointer-events: none;
   transition: opacity 0.8s ease;
 }
-.withDock .hint {
-  bottom: 258px;
-}
 .hintOff {
   opacity: 0;
 }
 
-/* ---------- 신청곡 도크 ---------- */
+/* ---------- 배경음 ---------- */
 
-.dock {
-  position: absolute;
+/* 화면 안 1×1, 투명. 화면 밖으로 빼면 일부 브라우저가 소리 없는 재생을 멈춘다. */
+.bgm {
+  position: fixed;
   left: 0;
-  right: 0;
   bottom: 0;
-  z-index: 20;
-  background: #070605;
-  border-top: 1px solid rgba(242, 196, 107, 0.35);
-  animation: fadeIn 0.6s ease both;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
-.dockBar {
+.bgm iframe {
+  display: block;
+  width: 1px;
+  height: 1px;
+  border: 0;
+}
+.topRight {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 44px;
-  padding: 0 0 0 16px;
-  font-size: 13px;
-  color: rgba(243, 230, 200, 0.75);
+  gap: 2px;
 }
-.dockTitle {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.dockClose {
-  flex: none;
-  min-width: 64px;
+.soundBtn {
+  width: 44px;
   height: 44px;
+  padding: 0;
   border: 0;
   background: transparent;
+  font-size: 18px;
+  line-height: 44px;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
+}
+.soundChip {
+  position: absolute;
+  left: 50%;
+  bottom: 62px;
+  z-index: 12;
+  min-height: 44px;
+  padding: 0 20px;
+  margin-left: -72px;
+  width: 144px;
+  border: 1px solid rgba(242, 196, 107, 0.6);
+  border-radius: 22px;
+  background: rgba(42, 28, 14, 0.92);
   color: #f3e6c8;
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
-}
-.player {
-  display: block;
-  width: 100%;
-  height: 200px;
-}
-.player iframe {
-  display: block;
-  width: 100%;
-  height: 200px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  animation: fadeIn 0.5s ease both;
 }
 
 /* ---------- 처음 들어올 때 ---------- */
@@ -400,6 +397,9 @@
 .introButton {
   margin-top: 36px;
 }
+.restart {
+  margin-bottom: 30px;
+}
 
 /* ---------- 끝난 뒤(코너 빛) ---------- */
 
@@ -410,9 +410,6 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   animation: fadeIn 1.2s ease 1.1s both;
-}
-.withDock .done {
-  bottom: 244px;
 }
 .doneInner {
   min-height: 100%;
@@ -474,8 +471,32 @@
 
 .pile {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   margin: 30px 0 6px;
+}
+.pileRow {
+  display: flex;
+  justify-content: center;
+}
+.pileRow + .pileRow {
+  margin-top: 6px;
+}
+.pileBtn {
+  flex: none;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+.pileBtn:focus-visible {
+  outline: 2px solid #f2c46b;
+  outline-offset: 2px;
+}
+.pileBtn .polaroid {
+  display: block;
 }
 .shareRow {
   position: relative;
@@ -537,6 +558,111 @@
 .pileCard { padding: 6px 6px 20px; }
 .pileCard .photo { width: 92px; height: 92px; }
 
+/* ---------- 사진 크게 보기 ---------- */
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(4, 3, 2, 0.95);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  touch-action: pan-y pinch-zoom;
+}
+.viewerOn {
+  opacity: 1;
+}
+.viewerReduced {
+  transition: none;
+}
+.viewerCount {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  height: 56px;
+  line-height: 56px;
+  text-align: center;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: rgba(243, 230, 200, 0.82);
+  pointer-events: none;
+}
+.viewerClose {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: #f3e6c8;
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+.viewerStage {
+  position: absolute;
+  top: 56px;
+  bottom: 56px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+}
+.viewerImg {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+.viewerBroken {
+  width: min(78vw, 320px);
+  height: min(78vw, 320px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2b2620;
+  color: rgba(243, 230, 200, 0.6);
+  font-size: 14px;
+}
+.viewerNav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(7, 6, 5, 0.55);
+  color: #f3e6c8;
+  font-family: "Nanum Myeongjo", serif;
+  font-size: 28px;
+  line-height: 40px;
+  cursor: pointer;
+}
+.viewerPrev {
+  left: 8px;
+}
+.viewerNext {
+  right: 8px;
+}
+.viewerClose:focus-visible,
+.viewerNav:focus-visible,
+.soundBtn:focus-visible {
+  outline: 2px solid #f2c46b;
+  outline-offset: -2px;
+}
+
 /* ---------- 동작 줄이기 ---------- */
 
 .reduced .track { transition: none; }
@@ -550,7 +676,7 @@
 .reduced .cornerLight,
 .reduced .lastLight { animation: none; }
 .reduced .cornerTag,
-.reduced .dock { animation-duration: 0.3s; }
+.reduced .soundChip { animation-duration: 0.3s; }
 .reduced .top,
 .reduced .hint,
 .reduced .badgeLitWrap,

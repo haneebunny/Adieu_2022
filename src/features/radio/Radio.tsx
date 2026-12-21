@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import YouTube from "react-youtube";
-import { Beat, cornersOf, lightStyleFor, photoPlan, skyFromAnswers, splitQuotes, toBeats } from "./broadcast";
+import BackgroundSong, { SongHandle } from "./BackgroundSong";
+import { allPhotos, Beat, cornersOf, lightStyleFor, photoPlan, skyFromAnswers, splitQuotes, toBeats } from "./broadcast";
+import PhotoViewer from "./PhotoViewer";
 import Polaroid from "./Polaroid";
 import { buildRadioScript, Segment } from "./radioScript";
 import RadioSky, { SkyLight } from "./RadioSky";
@@ -13,7 +14,12 @@ import { flyToSky } from "../journal/sky/evaporate";
 import { skyPointFor, SkyMap } from "../journal/sky/skyStore";
 import type { Answers, ReflectionRecord } from "../record/types";
 
-type Props = { record: ReflectionRecord; past: Answers | null };
+type Props = {
+  record: ReflectionRecord;
+  past: Answers | null;
+  /** 미리보기 전용(?bgm=blocked): 배경음이 막힌 상태를 억지로 만든다 */
+  bgmDebug?: "blocked";
+};
 type Phase = "pending" | "intro" | "live" | "done";
 
 const LIVE_KEY = "adieuLive";
@@ -50,7 +56,7 @@ function OnAir({ on }: { on: boolean }) {
   );
 }
 
-export default function Radio({ record, past }: Props) {
+export default function Radio({ record, past, bgmDebug }: Props) {
   const reduced = useReducedMotion();
   const segments = useMemo(() => buildRadioScript(record, past, record.publicId), [record, past]);
   // share Beat는 한 줄 방송에 넣지 않고, 끝난 뒤(done) 화면이 맡는다
@@ -62,6 +68,8 @@ export default function Radio({ record, past }: Props) {
     () => photoPlan(record.photos, segments.filter((s) => isSceneLine(s.id)).length),
     [record.photos, segments]
   );
+  const photos = useMemo(() => allPhotos(plan), [plan]);
+  const songId = record.songVideoId || null;
 
   const [phase, setPhase] = useState<Phase>("pending");
   const [replayCorner, setReplayCorner] = useState<number | null>(null);
@@ -69,8 +77,14 @@ export default function Radio({ record, past }: Props) {
   const [idx, setIdx] = useState(0);
   const [taps, setTaps] = useState(0);
   const [arrived, setArrived] = useState<SkyMap>({});
-  const [dock, setDock] = useState<{ videoId: string; title: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [viewer, setViewer] = useState<number | null>(null);
+  // 배경음: live에 처음 들어간 뒤로는 끝 화면까지 계속 붙어 있다
+  const [songOn, setSongOn] = useState(false);
+  const [songOk, setSongOk] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const songRef = useRef<SongHandle>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -125,7 +139,7 @@ export default function Radio({ record, past }: Props) {
 
   useIsoLayoutEffect(() => {
     measure();
-  }, [measure, idx, run, phase, dock]);
+  }, [measure, idx, run, phase]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -182,7 +196,27 @@ export default function Radio({ record, past }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const startReplay = (corner: number) => {
+  useEffect(() => {
+    if (phase === "live") setSongOn(true);
+  }, [phase]);
+
+  const unmuteSong = () => {
+    if (songRef.current) songRef.current.setMuted(false);
+    setMuted(false);
+    setBlocked(false);
+  };
+  const toggleSound = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    e.currentTarget.blur();
+    if (muted || blocked) unmuteSong();
+    else {
+      if (songRef.current) songRef.current.setMuted(true);
+      setMuted(true);
+    }
+  };
+
+  /** corner가 null이면 처음부터 전체를 다시 흘린다. 하늘의 빛은 그대로 둔다. */
+  const startReplay = (corner: number | null) => {
     setReplayCorner(corner);
     setIdx(0);
     setRun((r) => r + 1);
@@ -219,19 +253,7 @@ export default function Radio({ record, past }: Props) {
           <p data-seg={s.id} className={styles.song}>
             {s.title}
           </p>
-          {s.videoId && (
-            <button
-              type="button"
-              className={styles.listen}
-              onClick={(e) => {
-                e.stopPropagation();
-                e.currentTarget.blur();
-                setDock({ videoId: s.videoId, title: s.title });
-              }}
-            >
-              ▶ 듣기
-            </button>
-          )}
+          {s.videoId && songOk && <p className={styles.nowPlaying}>지금 흐르는 곡이에요</p>}
         </>
       );
     }
@@ -249,8 +271,13 @@ export default function Radio({ record, past }: Props) {
   };
 
   const hasScenes = (b: Beat) => plan.scenes.length > 0 && isSceneLine(b.segments[0].id);
-  // 더미 폭이 약 320px을 넘지 않게 겹침을 정한다(카드 폭 약 104px)
-  const pileStep = plan.pile.length > 1 ? Math.min(70, (320 - 104) / (plan.pile.length - 1)) : 0;
+  // 더미 한 줄은 5장까지. 줄 폭이 약 320px을 넘지 않게 겹침을 정한다(카드 폭 약 104px, 드러난 폭 44px 이상).
+  const perRow = photos.length <= 5 ? photos.length : Math.ceil(photos.length / Math.ceil(photos.length / 5));
+  const pileRows: number[][] = [];
+  photos.forEach((_, k) => {
+    if (k % perRow === 0) pileRows.push([]);
+    pileRows[pileRows.length - 1].push(k);
+  });
 
   const renderBeat = (b: Beat, i: number) => {
     const role = i === idx ? styles.cur : i === idx - 1 ? styles.prev : "";
@@ -284,7 +311,7 @@ export default function Radio({ record, past }: Props) {
   return (
     <div
       ref={rootRef}
-      className={cx(styles.root, reduced && styles.reduced, dock && styles.withDock)}
+      className={cx(styles.root, reduced && styles.reduced)}
       onClick={advance}
     >
       <RadioSky
@@ -299,7 +326,19 @@ export default function Radio({ record, past }: Props) {
         <span className={styles.brand}>
           Adieu FM <b>20.26</b>
         </span>
-        <OnAir on={isLive} />
+        <span className={styles.topRight}>
+          {songOn && songId && songOk && (
+            <button
+              type="button"
+              className={styles.soundBtn}
+              aria-label={muted || blocked ? "소리 켜기" : "소리 끄기"}
+              onClick={toggleSound}
+            >
+              {muted || blocked ? "🔇" : "🔊"}
+            </button>
+          )}
+          <OnAir on={isLive} />
+        </span>
       </header>
       {isLive && current && (
         <p key={current.corner} className={styles.cornerTag}>
@@ -329,6 +368,7 @@ export default function Radio({ record, past }: Props) {
             onClick={(e) => {
               e.stopPropagation();
               e.currentTarget.blur(); // 이어서 Space/Enter로 넘길 수 있게
+              setSongOn(true); // 이 클릭 안에서 배경음 플레이어를 붙인다
               setPhase("live");
             }}
           >
@@ -342,6 +382,17 @@ export default function Radio({ record, past }: Props) {
       {phase === "done" && (
         <div className={styles.done}>
           <div className={styles.doneInner}>
+            <button
+              type="button"
+              className={cx(styles.button, styles.restart)}
+              onClick={(e) => {
+                e.stopPropagation();
+                e.currentTarget.blur();
+                startReplay(null);
+              }}
+            >
+              처음부터 다시 듣기
+            </button>
             <p className={styles.caption}>코너 다시 듣기</p>
             <div className={styles.corners}>
               {corners.map((c, k) => (
@@ -361,18 +412,35 @@ export default function Radio({ record, past }: Props) {
                 </button>
               ))}
             </div>
-            {plan.pile.length > 0 && (
+            {photos.length > 0 && (
               <div className={styles.pile}>
-                {plan.pile.map((src, k) => (
-                  <Polaroid
-                    key={`${k}-${src}`}
-                    src={src}
-                    size="pile"
-                    tilt={PILE_TILTS[k % PILE_TILTS.length]}
-                    delay={reduced ? 0 : 1800 + k * 160}
-                    style={k > 0 ? { marginLeft: Math.round(pileStep - 104) } : undefined}
-                  />
-                ))}
+                {pileRows.map((row, r) => {
+                  const step = row.length > 1 ? Math.min(70, (320 - 104) / (row.length - 1)) : 0;
+                  return (
+                    <div key={r} className={styles.pileRow}>
+                      {row.map((k, j) => (
+                        <button
+                          key={`${k}-${photos[k]}`}
+                          type="button"
+                          className={styles.pileBtn}
+                          style={j > 0 ? { marginLeft: Math.round(step - 104) } : undefined}
+                          aria-label={`사진 ${k + 1} / ${photos.length} 크게 보기`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewer(k);
+                          }}
+                        >
+                          <Polaroid
+                            src={photos[k]}
+                            size="pile"
+                            tilt={PILE_TILTS[k % PILE_TILTS.length]}
+                            delay={reduced ? 0 : 1800 + k * 160}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
               </div>
             )}
             <div className={styles.shareRow}>
@@ -388,20 +456,38 @@ export default function Radio({ record, past }: Props) {
         </div>
       )}
 
-      {dock && (
-        <div className={styles.dock} onClick={(e) => e.stopPropagation()}>
-          <div className={styles.dockBar}>
-            <span className={styles.dockTitle}>♪ {dock.title}</span>
-            <button type="button" className={styles.dockClose} onClick={() => setDock(null)}>
-              닫기
-            </button>
-          </div>
-          <YouTube
-            videoId={dock.videoId}
-            className={styles.player}
-            opts={{ width: "100%", height: "200", playerVars: { autoplay: 1 } }}
-          />
-        </div>
+      {songOn && songId && songOk && (
+        <BackgroundSong
+          ref={songRef}
+          videoId={songId}
+          forceBlocked={bgmDebug === "blocked"}
+          onBlocked={() => setBlocked(true)}
+          onPlaying={() => setBlocked(false)}
+          onUnavailable={() => setSongOk(false)}
+        />
+      )}
+      {songOn && songId && songOk && blocked && !muted && (
+        <button
+          type="button"
+          className={styles.soundChip}
+          onClick={(e) => {
+            e.stopPropagation();
+            e.currentTarget.blur();
+            unmuteSong();
+          }}
+        >
+          🔇 소리 켜기
+        </button>
+      )}
+
+      {viewer !== null && photos.length > 0 && (
+        <PhotoViewer
+          photos={photos}
+          index={Math.min(viewer, photos.length - 1)}
+          reduced={reduced}
+          onIndex={setViewer}
+          onClose={() => setViewer(null)}
+        />
       )}
     </div>
   );

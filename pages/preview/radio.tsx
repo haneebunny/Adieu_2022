@@ -9,22 +9,30 @@ export const getServerSideProps: GetServerSideProps = async () =>
   process.env.NODE_ENV === "production" ? { notFound: true } : { props: {} };
 
 // ?more=N: 추가 사진 N장(명장면 줄마다 한 장, 나머지는 더미). ?more=none: 사진 없음. ?a3=N: 명장면 목록을 N개로
-const MORE = [2, 3, 4, 5, 6, 0, 2].map((n) => `/img/river_${n}.webp`);
+// ?bgm=blocked: 배경음이 막힌 상태를 억지로 만든다(소리 켜기 칩 확인용). ?song=none: 신청곡 영상 없음
+// 그림이 6장뿐이라 7번째는 주소만 다르게 한다(더미는 같은 주소를 한 번만 넣는다)
+const MORE = [2, 3, 4, 5, 6, 0].map((n) => `/img/river_${n}.webp`).concat("/img/river_2.webp?2");
 
 export default function RadioPreview() {
   const { query } = useRouter();
   const withPast = query.past === "1";
   const more = typeof query.more === "string" ? query.more : "";
   const a3 = typeof query.a3 === "string" ? Number(query.a3) : NaN;
+  const noSong = query.song === "none";
   const { record, past } = useMemo(() => {
     const photos =
       more === "none" ? null : { main: sampleRecord().photos.main, more: MORE.slice(0, Math.max(0, Number(more) || 0)) };
     const base = sampleRecord();
     const answers = isNaN(a3) ? base.answers : { ...base.answers, answer3: (base.answers.answer3 as string[]).slice(0, a3) };
     return {
-      record: sampleRecord({ previousPublicId: withPast ? "old1234" : null, photos, answers }),
+      record: sampleRecord({
+        previousPublicId: withPast ? "old1234" : null,
+        photos,
+        answers,
+        ...(noSong ? { songVideoId: null } : {}),
+      }),
       past: withPast ? normalizeAnswers(SAMPLE_PAST_RAW) : null,
     };
-  }, [withPast, more, a3]);
-  return <Radio record={record} past={past} />;
+  }, [withPast, more, a3, noSong]);
+  return <Radio record={record} past={past} bgmDebug={query.bgm === "blocked" ? "blocked" : undefined} />;
 }
