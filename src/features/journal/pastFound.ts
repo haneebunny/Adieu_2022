@@ -1,8 +1,9 @@
+import { isRecordId } from "../record/recordId";
+
 /** 이름으로 찾은 지난 기록. 2025는 previousPublicId, 2024는 olderPublicId로 저장된다. */
 export type FoundPast = { recent: string | null; date: string; older: string | null };
 
-const ID = /^[a-z0-9]{4,32}$/i;
-const idOrNull = (v: unknown) => (typeof v === "string" && ID.test(v) ? v : null);
+const idOrNull = (v: unknown) => (isRecordId(v) ? v : null);
 
 /** `/api/past-record/find` 응답에서 해마다 publicId를 꺼낸다. 하나도 없으면 null. */
 export function parseFound(json: unknown): FoundPast | null {

@@ -4,7 +4,7 @@ import { asList, asText, normalizeAnswers } from "../features/record/normalize";
 import type { Answers, Photos } from "../features/record/types";
 import { CLOUDINARY_URL_PREFIX } from "../features/photoUpload/cloudinary";
 import { MAX_MORE, MIN_MORE } from "../features/photoUpload/uploadQueue";
-import { isPublicId } from "./pastRecord";
+import { isRecordId } from "../features/record/recordId";
 import { MAX_SECRET_LENGTH, MIN_SECRET_LENGTH, normalizeSecret, secretLength } from "./secret";
 
 export type CleanSubmission = {
@@ -43,8 +43,8 @@ export function validateSubmission(body: unknown): Result {
   if (length < MIN_SECRET_LENGTH || length > MAX_SECRET_LENGTH) {
     return { ok: false, message: `비밀 단어는 ${MIN_SECRET_LENGTH}~${MAX_SECRET_LENGTH}자로 정해 주세요.` };
   }
-  const previousPublicId = isPublicId(b.previousPublicId) ? b.previousPublicId : null;
-  const olderPublicId = isPublicId(b.olderPublicId) ? b.olderPublicId : null;
+  const previousPublicId = isRecordId(b.previousPublicId) ? b.previousPublicId : null;
+  const olderPublicId = isRecordId(b.olderPublicId) ? b.olderPublicId : null;
   return {
     ok: true,
     value: {

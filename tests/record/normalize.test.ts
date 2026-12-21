@@ -34,6 +34,9 @@ describe("toRecord", () => {
     expect(r.previousPublicId).toBe("old1234");
     expect(r.olderPublicId).toBe("older24a");
   });
+  it("한글 olderPublicId를 그대로 둔다", () => {
+    expect(toRecord({ publicId: "abc1234", olderPublicId: "하니1234" }).olderPublicId).toBe("하니1234");
+  });
   it("형식이 이상한 필드는 null", () => {
     const r = toRecord({ publicId: "x", name: "y", photos: "bad" });
     expect(r.reflectionYear).toBeNull();

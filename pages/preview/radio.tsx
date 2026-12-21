@@ -29,7 +29,7 @@ export default function RadioPreview() {
     return {
       record: sampleRecord({
         previousPublicId: withPast ? "old1234" : null,
-        olderPublicId: withOlder ? "older2024" : null,
+        olderPublicId: withOlder ? "하니1234" : null, // 2024 id 일부는 한글(+숫자)이다
         photos,
         answers,
         ...(noSong ? { songVideoId: null } : {}),

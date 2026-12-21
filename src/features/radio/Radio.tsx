@@ -12,6 +12,7 @@ import { useReducedMotion } from "../journal/ink/hooks";
 import { PHOTO_CHAPTER } from "../journal/questions";
 import { flyToSky } from "../journal/sky/evaporate";
 import { skyPointFor, SkyMap } from "../journal/sky/skyStore";
+import { endingCreditHref } from "../record/recordId";
 import type { Answers, ReflectionRecord } from "../record/types";
 
 type Props = {
@@ -468,7 +469,7 @@ export default function Radio({ record, past, older = null, bgmDebug }: Props) {
                   // eslint-disable-next-line @next/next/no-html-link-for-pages
                   <a
                     key={p.year}
-                    href={`/river/ending_credit/${encodeURIComponent(p.id)}`}
+                    href={endingCreditHref(p.id)}
                     className={styles.again}
                     onClick={(e) => e.stopPropagation()}
                   >

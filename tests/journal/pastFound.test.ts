@@ -21,6 +21,13 @@ describe("parseFound", () => {
       older: null,
     });
   });
+  it("한글 2024 id도 받는다", () => {
+    expect(parseFound({ ok: true, found: [{ year: 2024, publicId: "하니1234" }] })).toEqual({
+      recent: null,
+      date: "",
+      older: "하니1234",
+    });
+  });
   it("없거나 형식이 틀리면 null", () => {
     expect(parseFound({})).toBeNull();
     expect(parseFound(null)).toBeNull();

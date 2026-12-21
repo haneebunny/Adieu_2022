@@ -136,6 +136,13 @@ describe("pickPastRecords", () => {
     expect(r[2025].publicId).toBe("b25new");
     expect(r[2024].publicId).toBe("last24");
   });
+  it("한글 음절+숫자 2024 id도 찾는다", () => {
+    expect(pickPastRecords("김지우", [r24("하니1234"), r25("new25a")])).toEqual({
+      2025: { publicId: "new25a", createdAt: at("2025-12-28T10:00:00+09:00") },
+      2024: { publicId: "하니1234" },
+    });
+    expect(foundList(pickPastRecords("김지우", [r24("가나다1234")]))).toEqual([{ year: 2024, publicId: "가나다1234" }]);
+  });
   it("다른 이름, 잘못된 publicId, 2026 기록은 무시", () => {
     const r = pickPastRecords("김지우", [
       r24("other24", "박하늘"),

@@ -40,6 +40,8 @@ describe("validateSubmission", () => {
     expect(ok.ok && ok.value.olderPublicId).toBe("older24a");
     const bad = validateSubmission({ ...valid(), olderPublicId: "../../x" });
     expect(bad.ok && bad.value.olderPublicId).toBeNull();
+    const hangul = validateSubmission({ ...valid(), olderPublicId: "하니1234" });
+    expect(hangul.ok && hangul.value.olderPublicId).toBe("하니1234");
     const missing = validateSubmission({ ...valid(), olderPublicId: undefined });
     expect(missing.ok && missing.value.olderPublicId).toBeNull();
   });

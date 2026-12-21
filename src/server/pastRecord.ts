@@ -1,9 +1,10 @@
+import { isRecordId } from "../features/record/recordId";
+
 export const PAST_WINDOW_FROM = new Date("2025-11-01T00:00:00+09:00");
 export const PAST_WINDOW_TO = new Date("2026-04-01T00:00:00+09:00");
 /** 2024 기록은 createdAt이 없고 `year: 2024`(숫자)로 구분한다. */
 export const OLDER_YEAR = 2024;
 
-const PUBLIC_ID = /^[a-z0-9]{4,32}$/i;
 
 export type PastYear = 2025 | 2024;
 export type PastCandidate = { name: string; reflectionYear: number | null; createdAt: Date | null };
@@ -13,9 +14,8 @@ export function normalizeName(name: string): string {
   return (name || "").normalize("NFC").replace(/\s+/g, "");
 }
 
-export function isPublicId(v: unknown): v is string {
-  return typeof v === "string" && PUBLIC_ID.test(v);
-}
+/** 지난 기록 id 검사(한글 2024 id 포함). 규칙은 recordId.ts 한 곳에 둔다. */
+export const isPublicId = isRecordId;
 
 function sameName(inputName: string, name: string): boolean {
   const input = normalizeName(inputName);
