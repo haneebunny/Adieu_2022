@@ -260,7 +260,7 @@
 - 끝 화면에 "2025년의 나 보기", "2024년의 나 보기" 버튼을 둔다(있는 해만, `/river/ending_credit/{publicId}`, 예전 결과 화면).
 
 **AI 한마디와 편지 (T16)**
-- 봉인(`/api/submit`) 때 한 번만 OpenAI `gpt-4o-mini`로 만든다. 결과는 문서의 `radioAi`에 저장한다. 시간 제한은 12초다. 실패하거나 키가 없으면 null이고, 라디오는 지금 대본만으로 나간다.
+- 봉인(`/api/submit`) 때 한 번만 OpenAI `gpt-5.4-mini`(코드 상수 `OPENAI_MODEL`, 결과 아이디 생성도 같은 모델)로 만든다. 결과는 문서의 `radioAi`에 저장한다. 시간 제한은 12초다. 실패하거나 키가 없으면 null이고, 라디오는 지금 대본만으로 나간다.
 - 모양: `{ corners: { "1": "...", ..., "9": "..." }, letter: string[4..6], flow: string[0..4] }`
   - `corners`: 코너마다 그 친구 답에 맞춘 DJ 한마디 1~2문장
   - `letter`: 「DJ의 편지」
