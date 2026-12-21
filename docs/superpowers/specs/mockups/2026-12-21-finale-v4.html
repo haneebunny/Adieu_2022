@@ -1,0 +1,234 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Myeongjo:wght@400;700;800&display=swap');
+.phones{display:flex;gap:26px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.phone{width:300px;height:640px;border-radius:36px;overflow:hidden;position:relative;border:8px solid #161616;box-shadow:0 12px 32px rgba(0,0,0,.4);background:#070605;font-family:'Gowun Batang',serif;user-select:none}
+.cap{text-align:center;margin-top:10px;font-weight:600;max-width:300px}
+.cap small{display:block;font-weight:400;opacity:.72;margin-top:4px;line-height:1.45}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.32) saturate(.85)}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 25%,rgba(0,0,0,.88) 100%)}
+.sky{position:absolute;inset:0;pointer-events:none}
+.star{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff0b8;box-shadow:0 0 10px 4px rgba(255,214,110,.55);animation:tw 3.2s ease-in-out infinite alternate}
+.star.born{animation:born 1.2s ease-out, tw 3.2s 1.2s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.55;transform:scale(.85)}to{opacity:1;transform:scale(1.1)}}
+@keyframes born{0%{transform:scale(2.6);opacity:1;box-shadow:0 0 26px 12px rgba(255,224,140,.9)}100%{transform:scale(1)}}
+.title{font-family:'Nanum Myeongjo',serif;font-weight:800;color:#f3e6c8;text-align:center;letter-spacing:.04em}
+.kicker{font-size:11px;letter-spacing:.32em;color:rgba(243,230,200,.6);text-align:center}
+.sign{margin:18px auto 0;width:78%;border-bottom:1px solid rgba(243,230,200,.5);color:#f3e6c8;text-align:center;padding:6px;font-size:16px}
+.start{display:block;margin:22px auto 0;background:transparent;border:1px solid rgba(243,230,200,.55);color:#f3e6c8;border-radius:999px;padding:9px 22px;font-family:'Gowun Batang',serif;font-size:13px}
+.sheet{position:absolute;left:10px;right:10px;color:#2a1c0e;background:url('/files/parchment.png') center/100% 100% no-repeat;filter:drop-shadow(0 18px 28px rgba(0,0,0,.75))}
+.chapter{font-size:11px;letter-spacing:.18em;color:#7a5a32;text-align:center}
+.lightcount{position:absolute;top:44px;right:22px;font-size:11px;color:rgba(255,233,170,.85);letter-spacing:.1em;z-index:5}
+.chip{position:absolute;top:44px;left:22px;font-size:11px;color:rgba(243,230,200,.7);letter-spacing:.1em;z-index:5}
+/* ink glyphs: revealed by a moving mask, wet -> dry */
+.ink .w{display:inline-block;white-space:nowrap}
+.g{display:inline-block;--p:-12;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(var(--p)*1% - 10%),transparent calc(var(--p)*1% + 4%));
+          mask-image:linear-gradient(90deg,#000 calc(var(--p)*1% - 10%),transparent calc(var(--p)*1% + 4%));
+  color:#0a1433;text-shadow:0 0 .7px rgba(10,20,51,.95),0 0 2.4px rgba(10,20,51,.35);
+  transition:color 1.6s ease,text-shadow 1.6s ease}
+.g.dry{color:#1f2746;text-shadow:0 0 .3px rgba(31,39,70,.6)}
+.ans .g.dry{color:#2b1d0f;text-shadow:none}
+.q{font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:21px;line-height:1.55;word-break:keep-all;min-height:66px;margin-top:16px}
+.ans{position:relative;margin-top:18px;min-height:78px;font-size:16px;line-height:1.75;border-bottom:1px solid rgba(70,45,20,.45);padding:4px 2px;word-break:keep-all}
+.ans .ph{color:rgba(60,40,20,.38)}
+.hidden-input{position:absolute;opacity:0;left:0;top:0;width:100%;height:100%;font-size:16px}
+.act{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:12px;color:#6b4a24}
+.leave{background:#2a1c0e;color:#f3e6c8;border:none;border-radius:999px;padding:8px 16px;font-family:'Gowun Batang',serif;font-size:13px;cursor:pointer}
+.leave:disabled{opacity:.35}
+.replay{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.45);color:#f3e6c8;border:1px solid rgba(243,230,200,.4);border-radius:999px;padding:7px 16px;font-size:12px;font-family:'Gowun Batang',serif;z-index:40;cursor:pointer}
+/* pen: tip anchored at (5px,93px) of a 96px box */
+.pen{position:absolute;left:0;top:0;width:96px;height:96px;pointer-events:none;z-index:30;background:url('/files/fountain-pen.png') center/contain no-repeat;transform-origin:5px 93px;opacity:0;will-change:transform,filter}
+.orb{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fffbe6;box-shadow:0 0 14px 6px rgba(255,220,130,.85),0 0 40px 16px rgba(255,190,80,.35);z-index:35;pointer-events:none}
+.trail{position:absolute;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#ffe9a8;z-index:34;pointer-events:none;box-shadow:0 0 8px 3px rgba(255,210,120,.6)}
+canvas.fx{position:absolute;inset:0;width:100%;height:100%;z-index:20;pointer-events:none}
+.onair{position:absolute;top:230px;left:0;right:0;text-align:center;z-index:25;opacity:0;transition:opacity 1.2s}
+.onair .lamp{display:inline-block;padding:3px 10px;border-radius:4px;font-size:12px;font-weight:700;letter-spacing:.12em;background:#3a1010;color:#7a4a4a;transition:all .25s}
+.onair .lamp.lit{background:#e0262b;color:#fff;box-shadow:0 0 18px 4px rgba(255,60,60,.55)}
+.onair .fm{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:30px;color:#f3e6c8;margin-top:16px;letter-spacing:.06em}
+.onair .fm b{color:#ffcc66}
+.onair .sub{font-size:12px;color:rgba(243,230,200,.7);margin-top:10px}
+</style>
+
+<h2>v4: 만년필 애니메이션 다시 + 마지막 장면</h2>
+<p class="subtitle">가운데 폰: 질문이 써지는 걸 보고, 답을 직접 써 본 뒤 "남기기". 오른쪽 폰: "마지막 장면 재생"을 눌러 보세요. 휴대폰처럼 작게 보려면 창을 줄여도 돼요.</p>
+
+<div class="phones">
+  <div>
+    <div class="phone">
+      <div class="bg" style="background-image:url('/files/river_0.jpg')"></div><div class="vig"></div>
+      <div class="sky" id="sky1"></div>
+      <div style="position:absolute;left:0;right:0;top:150px">
+        <div class="kicker">A YEAR-END JOURNAL</div>
+        <div class="title" style="font-size:40px;margin-top:14px">Adieu,<br>2026</div>
+        <div style="text-align:center;color:rgba(243,230,200,.75);font-size:13px;margin-top:16px;line-height:1.7">올해를 천천히 적어 내려가는 밤</div>
+        <div class="sign">지우</div>
+        <div style="text-align:center;font-size:10px;color:rgba(243,230,200,.5);margin-top:6px">이름을 적어 주세요</div>
+        <button class="start">펜을 들다</button>
+      </div>
+    </div>
+    <div class="cap">1. 첫 화면 (양피지 없이)<small>그림 위 명조 제목 그대로.</small></div>
+  </div>
+
+  <div>
+    <div class="phone" id="qphone">
+      <div class="bg" style="background-image:url('/files/river_3.jpg')"></div><div class="vig"></div>
+      <div class="sky" id="sky3"></div>
+      <div class="chip">← 목차</div>
+      <div class="lightcount" id="lc">✦ 빛 4</div>
+      <div class="sheet" style="top:92px;bottom:76px;padding:40px 32px">
+        <div class="chapter">1장 · 올해의 순간 &nbsp;1 / 3</div>
+        <div class="q ink" id="q"></div>
+        <div class="ans ink" id="ans"><span class="ph">여기를 눌러 적어 주세요</span><input class="hidden-input" id="inp" autocomplete="off"></div>
+        <div class="act"><span id="again" style="cursor:pointer">↻ 질문 다시 쓰기</span><button class="leave" id="leave" disabled>남기기</button></div>
+      </div>
+      <div class="pen" id="pen"></div>
+    </div>
+    <div class="cap">2. 질문 · 직접 써 보기<small>펜이 획을 긋듯 움직이고, 지나간 자리만 잉크가 묻어요. 막 쓴 잉크는 번져 있다가 말라요.</small></div>
+  </div>
+
+  <div>
+    <div class="phone" id="fphone">
+      <div class="bg" id="fbg" style="background-image:url('/files/river_5.jpg');transition:filter 1.5s"></div><div class="vig"></div>
+      <canvas class="fx" id="fx"></canvas>
+      <div class="onair" id="onair"><span class="lamp" id="lamp">ON AIR</span><div class="fm">Adieu FM <b>20.26</b></div><div class="sub">오늘 사연은 지우 님이 보내 주셨어요</div></div>
+      <button class="replay" id="play">▶ 마지막 장면 재생</button>
+    </div>
+    <div class="cap">3. 마지막 장면<small>모인 빛 23개가 하나로 모여 타오르며 올라가고, 라디오가 켜져요.</small></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ---------- sky seeding ---------- */
+  function addStar(sky,x,y,born){var d=document.createElement('i');d.className='star'+(born?' born':'');d.style.left=x+'px';d.style.top=y+'px';d.style.animationDelay=born?'0s, 1.2s':(-Math.random()*3)+'s';sky.appendChild(d);return d;}
+  [['sky1',3],['sky3',4]].forEach(function(a){var s=document.getElementById(a[0]);for(var i=0;i<a[1];i++)addStar(s,30+Math.random()*230,40+Math.random()*80);});
+
+  /* ---------- pen engine ---------- */
+  var phone=document.getElementById('qphone'),pen=document.getElementById('pen');
+  var TIP={x:5,y:93};
+  var penState={x:330,y:700,lift:18,rot:0,vis:0};
+  function drawPen(){var s=penState;var sh=2+s.lift*0.55;
+    pen.style.opacity=s.vis;
+    pen.style.transform='translate('+(s.x-TIP.x)+'px,'+(s.y-TIP.y-s.lift*0.6)+'px) rotate('+s.rot+'deg)';
+    pen.style.filter='drop-shadow('+(sh*0.6)+'px '+(sh)+'px '+(2+s.lift*0.35)+'px rgba(0,0,0,'+(0.42-s.lift*0.008)+'))';}
+  function rel(el){var pr=phone.getBoundingClientRect(),r=el.getBoundingClientRect();return{l:r.left-pr.left,t:r.top-pr.top,w:r.width,h:r.height};}
+  var ease=function(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;};
+  function isHangul(ch){var c=ch.charCodeAt(0);return c>=0xAC00&&c<=0xD7A3;}
+  function tween(dur,fn){return new Promise(function(res){var t0=performance.now();(function f(now){var t=Math.min(1,(now-t0)/dur);fn(t);drawPen();if(t<1)requestAnimationFrame(f);else res();})(t0);});}
+  function glide(x,y,lift,dur){var s=penState,x0=s.x,y0=s.y,l0=s.lift,r0=s.rot;return tween(dur,function(t){var e=ease(t);s.x=x0+(x-x0)*e;s.y=y0+(y-y0)*e-Math.sin(Math.PI*e)*14;s.lift=l0+(lift-l0)*e;s.rot=r0*(1-e);});}
+  /* write one glyph: sweep mask + stroke wobble */
+  function writeGlyph(g,dur){var r=rel(g),s=penState,strokes=isHangul(g.textContent)?3:(/[A-Za-z0-9]/.test(g.textContent)?2:1),ph=Math.random()*6;
+    g.classList.remove('dry');
+    return tween(dur,function(t){var e=t;g.style.setProperty('--p',(-12+124*e).toFixed(1));
+      s.x=r.l+r.w*(0.05+0.9*e)+Math.sin(e*Math.PI*strokes*2+ph)*1.2;
+      s.y=r.t+r.h*(0.62-0.26*Math.abs(Math.sin(e*Math.PI*strokes+ph*0.3)));
+      s.lift=Math.max(0,2.2*Math.sin(e*Math.PI*strokes*2))*0.5;
+      s.rot=-2.5*Math.sin(e*Math.PI*strokes*2+ph);}).then(function(){g.style.setProperty('--p','112');setTimeout(function(){g.classList.add('dry');},250);});}
+  function makeInk(container,text,before){var glyphs=[],words=text.split(' ');
+    words.forEach(function(word,wi){var w=document.createElement('span');w.className='w';Array.from(word+(wi<words.length-1?' ':'')).forEach(function(ch){var g=document.createElement('span');g.className='g';g.textContent=ch===' '?' ':ch;w.appendChild(g);glyphs.push(g);});
+      before?container.insertBefore(w,before):container.appendChild(w);});return glyphs;}
+  async function writeLine(glyphs,speed){var s=penState;
+    s.vis=1;var first=rel(glyphs[0]);await glide(first.l,first.t+first.h*0.62,0,520);
+    var lastTop=first.t;
+    for(var i=0;i<glyphs.length;i++){var g=glyphs[i],r=rel(g),ch=g.textContent;
+      if(Math.abs(r.t-lastTop)>4){await glide(r.l,r.t+r.h*0.62,9,300);lastTop=r.t;} /* new line: lift & arc */
+      if(ch===' '){g.style.setProperty('--p','112');var nx=glyphs[i+1]?rel(glyphs[i+1]):r;await glide(nx.l,nx.t+nx.h*0.62,7,110*speed);continue;}
+      var dur=(isHangul(ch)?150:(/[?!.,]/.test(ch)?70:110))*speed*(0.85+Math.random()*0.3);
+      await writeGlyph(g,dur);
+      if(/[?!.,]/.test(ch))await new Promise(function(r){setTimeout(r,120);});}
+  }
+  async function penAway(){var s=penState;await glide(s.x+70,s.y-40,22,520);await tween(300,function(t){s.vis=1-t;});}
+  async function penRest(){var s=penState;await tween(260,function(t){s.lift=Math.min(10,s.lift+t*8);s.rot=-4*t;});}
+  /* idle breathing while resting */
+  var resting=false;(function bob(now){if(resting&&penState.vis>0){penState.lift=9+Math.sin(now/520)*2.2;penState.rot=-4+Math.sin(now/830)*1.2;drawPen();}requestAnimationFrame(bob);})(0);
+
+  /* ---------- question ---------- */
+  var qEl=document.getElementById('q'),busy=false;
+  async function writeQuestion(){busy=true;resting=false;qEl.innerHTML='';var gl=makeInk(qEl,'2026년을 한 마디로 말하면?');
+    penState.x=330;penState.y=620;penState.lift=24;penState.vis=0;drawPen();
+    await tween(250,function(t){penState.vis=t;});await writeLine(gl,1);await new Promise(function(r){setTimeout(r,250);});await penAway();busy=false;}
+  setTimeout(writeQuestion,700);
+  document.getElementById('again').onclick=function(){if(!busy)writeQuestion();};
+
+  /* ---------- answer typing ---------- */
+  var inp=document.getElementById('inp'),ans=document.getElementById('ans'),leave=document.getElementById('leave'),prev='',queue=Promise.resolve();
+  function sync(){var v=inp.value;var ph=ans.querySelector('.ph');if(ph&&v)ph.remove();if(!v&&!ph){var p=document.createElement('span');p.className='ph';p.textContent='여기를 눌러 적어 주세요';ans.insertBefore(p,inp);}
+    leave.disabled=!v.trim();
+    var old=Array.from(prev),now=Array.from(v),k=0;while(k<old.length&&k<now.length&&old[k]===now[k])k++;
+    var glyphs=Array.from(ans.querySelectorAll('.g'));
+    var composingReplace=(k===now.length-1&&old.length===now.length); /* IME: last syllable changed */
+    glyphs.slice(k).forEach(function(g){g.parentNode.remove? g.remove():0;});
+    ans.querySelectorAll('.w').forEach(function(w){if(!w.children.length)w.remove();});
+    prev=v;if(k>=now.length)return;
+    var added=now.slice(k).map(function(ch){var g=document.createElement('span');g.className='g';g.textContent=ch===' '?' ':ch;var gl=ans.querySelectorAll('.g'),lastG=gl[gl.length-1];if(lastG&&!/^\s$/.test(lastG.textContent)){lastG.parentNode.appendChild(g);}else{var w=document.createElement('span');w.className='w';w.appendChild(g);ans.insertBefore(w,inp);}return g;});
+    resting=false;penState.vis=1;
+    added.forEach(function(g,idx){queue=queue.then(function(){if(!g.isConnected)return;var r=rel(g);
+      var start=(composingReplace&&idx===0)?40:-12;g.style.setProperty('--p',start);
+      var near=Math.hypot(penState.x-r.l,penState.y-(r.t+r.h*.62))<60;
+      return (near?Promise.resolve():glide(r.l,r.t+r.h*0.62,4,180)).then(function(){return writeGlyph(g,g.textContent===' '?60:120);});}).then(function(){resting=true;});});
+  }
+  inp.addEventListener('input',sync);
+  inp.addEventListener('focus',function(){if(!busy&&penState.vis<1){var a=rel(ans);penState.x=a.l+a.w;penState.y=a.t+20;penState.lift=20;tween(260,function(t){penState.vis=t;});glide(a.l+6,a.t+22,9,420).then(function(){resting=true;});}});
+  inp.addEventListener('blur',function(){resting=false;setTimeout(function(){if(document.activeElement!==inp)penAway();},200);});
+
+  /* ---------- leave: letters gather into a light and fly to the sky ---------- */
+  var count=4,sky3=document.getElementById('sky3');
+  leave.addEventListener('click',async function(){if(leave.disabled)return;leave.disabled=true;resting=false;inp.blur();penAway();
+    var gs=Array.from(ans.querySelectorAll('.g')),a=rel(ans),cx=a.l+a.w/2,cy=a.t+a.h/2;
+    gs.forEach(function(g,i){var r=rel(g);g.style.transition='transform .9s cubic-bezier(.5,0,.3,1) '+(i*18)+'ms, opacity .9s '+(i*18)+'ms, color .4s, text-shadow .4s';
+      g.style.color='#c9902a';g.style.textShadow='0 0 6px rgba(255,200,90,.9)';
+      requestAnimationFrame(function(){g.style.transform='translate('+(cx-(r.l+r.w/2))+'px,'+(cy-(r.t+r.h/2))+'px) scale(.2)';g.style.opacity='0';});});
+    await new Promise(function(r){setTimeout(r,900+gs.length*18);});
+    var orb=document.createElement('i');orb.className='orb';phone.appendChild(orb);
+    var tx=40+Math.random()*220,ty=36+Math.random()*80,sx=cx,sy=cy,c1x=sx+(Math.random()<.5?-90:90),c1y=sy-140;
+    await new Promise(function(res){var t0=performance.now(),last=0;(function f(now){var t=Math.min(1,(now-t0)/1500),e=1-Math.pow(1-t,3);
+      var x=(1-e)*(1-e)*sx+2*(1-e)*e*c1x+e*e*tx,y=(1-e)*(1-e)*sy+2*(1-e)*e*c1y+e*e*ty;
+      orb.style.left=x+'px';orb.style.top=y+'px';orb.style.transform='scale('+(t<.15?t/.15*1.6:1.6-0.6*e)+')';
+      if(now-last>28){last=now;var tr=document.createElement('i');tr.className='trail';tr.style.left=x+'px';tr.style.top=y+'px';phone.appendChild(tr);tr.animate([{opacity:.85,transform:'scale(1)'},{opacity:0,transform:'scale(.2)'}],{duration:650,easing:'ease-out'}).onfinish=function(){tr.remove();};}
+      if(t<1)requestAnimationFrame(f);else res();})(t0);});
+    orb.remove();addStar(sky3,tx,ty,true);count++;document.getElementById('lc').textContent='✦ 빛 '+count;
+    ans.querySelectorAll('.w').forEach(function(w){w.remove();});inp.value='';prev='';sync();
+  });
+
+  /* ---------- finale: lights gather, ignite, rise, radio on ---------- */
+  var fphone=document.getElementById('fphone'),cv=document.getElementById('fx'),ctx=cv.getContext('2d'),W=300-16,H=640-16,dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+  var stars=[],parts=[],running=false;
+  function resetStars(){stars=[];for(var i=0;i<23;i++)stars.push({x:20+Math.random()*(W-40),y:30+Math.random()*170,tw:Math.random()*6,sx:0,sy:0});}
+  resetStars();
+  function glow(x,y,r,a,col){var g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+col+','+a+')');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+  function idle(now){if(running)return;ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter';stars.forEach(function(s){glow(s.x,s.y,9,.35+.35*Math.sin(now/600+s.tw),'255,220,130');glow(s.x,s.y,2.2,.95,'255,250,225');});ctx.globalCompositeOperation='source-over';requestAnimationFrame(idle);}
+  requestAnimationFrame(idle);
+  function emit(x,y,n,spread,up){for(var i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*spread,y:y+(Math.random()-.5)*spread*.5,vx:(Math.random()-.5)*0.9,vy:-(up*(0.6+Math.random())),life:0,max:40+Math.random()*50,size:3+Math.random()*7,seed:Math.random()*10,spark:Math.random()<.12});}
+  function fireColor(k){/* k: 0 hot -> 1 cool */ if(k<.25)return'255,'+(245-k*200|0)+','+(200-k*600|0); if(k<.6)return'255,'+(195-(k-.25)*250|0)+',40'; return(255-(k-.6)*200|0)+','+(108-(k-.6)*150|0)+',20';}
+  function stepParts(now){ctx.globalCompositeOperation='lighter';
+    for(var i=parts.length-1;i>=0;i--){var p=parts[i];p.life++;var k=p.life/p.max;if(k>=1){parts.splice(i,1);continue;}
+      p.vx+=Math.sin(now/180+p.seed+p.y/40)*0.06;p.vy-=0.025;p.x+=p.vx;p.y+=p.vy;
+      if(p.spark){glow(p.x,p.y,2.2,1-k,'255,230,160');}
+      else{var r=p.size*(1-k*.55);glow(p.x,p.y,r*2.2,(1-k)*0.55,fireColor(k));}}
+    ctx.globalCompositeOperation='source-over';}
+  document.getElementById('play').onclick=function(){if(running)return;running=true;this.style.display='none';
+    var onair=document.getElementById('onair'),lamp=document.getElementById('lamp'),fbg=document.getElementById('fbg');onair.style.opacity=0;lamp.classList.remove('lit');parts=[];resetStars();
+    var cx=W/2,cy=H*0.46,t0=performance.now();stars.forEach(function(s){s.sx=s.x;s.sy=s.y;s.d=Math.random()*500;});
+    (function f(now){var t=now-t0;ctx.clearRect(0,0,W,H);
+      if(t<2600){ /* 1. gather */ ctx.globalCompositeOperation='lighter';
+        stars.forEach(function(s){var k=Math.max(0,Math.min(1,(t-s.d)/2000)),e=k*k*(3-2*k);var sw=Math.sin(k*Math.PI)*40*(s.sx<cx?-1:1);
+          var x=s.sx+(cx-s.sx)*e+sw,y=s.sy+(cy-s.sy)*e;glow(x,y,10,.6,'255,220,130');glow(x,y,2.4,1,'255,250,225');s.hist=(s.hist||[]);if(k>0&&k<1){s.hist.push([x,y]);if(s.hist.length>9)s.hist.shift();s.hist.forEach(function(h,hi){glow(h[0],h[1],4+hi*.4,.05+hi*.03,'255,215,130');});}});
+        var m=Math.max(0,(t-1400)/1200);if(m>0)glow(cx,cy,10+m*36,.55*m,'255,215,120');ctx.globalCompositeOperation='source-over';stepParts(now);
+        fbg.style.filter='brightness('+(0.32-0.12*Math.min(1,t/2600))+') saturate(.8)';}
+      else if(t<4200){ /* 2. ember pulses & ignites */ var u=(t-2600)/1600,pul=1+Math.sin(u*Math.PI*5)*0.12*u;
+        ctx.globalCompositeOperation='lighter';glow(cx,cy,(46+u*20)*pul,.75,'255,200,90');glow(cx,cy,14*pul,1,'255,250,230');ctx.globalCompositeOperation='source-over';
+        emit(cx,cy,Math.floor(2+u*7),16+u*20,1+u*1.2);stepParts(now);}
+      else if(t<7200){ /* 3. rises and burns */ var v=(t-4200)/3000,e=v*v,y=cy-(cy+120)*e;
+        ctx.globalCompositeOperation='lighter';glow(cx,y,70+v*40,.6,'255,170,60');glow(cx,y,16,1,'255,248,220');ctx.globalCompositeOperation='source-over';
+        emit(cx,y+10,12,26+v*30,1.6+v*2.5);stepParts(now);
+        var warm=Math.min(1,v*1.4);ctx.fillStyle='rgba(255,120,40,'+(0.16*warm)+')';ctx.fillRect(0,0,W,H);
+        fbg.style.filter='brightness('+(0.2+0.25*warm)+') saturate('+(0.8+0.6*warm)+') sepia('+(0.4*warm)+')';}
+      else if(t<9000){ /* 4. afterglow: sparks fall away, dim */ var w=(t-7200)/1800;stepParts(now);ctx.fillStyle='rgba(0,0,0,'+(0.55*w)+')';ctx.fillRect(0,0,W,H);fbg.style.filter='brightness('+(0.45-0.37*w)+') saturate(.9)';if(Math.random()<.5)emit(Math.random()*W,-10,1,4,-0.2);}
+      else{ /* 5. radio on */ stepParts(now);ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);onair.style.opacity=1;
+        if(!lamp.classList.contains('lit')&&t>9300){lamp.classList.add('lit');setTimeout(function(){lamp.classList.remove('lit');setTimeout(function(){lamp.classList.add('lit');},140);},120);}
+        if(t>11500&&!parts.length){running=false;var b=document.getElementById('play');b.textContent='↻ 다시 재생';b.style.display='block';requestAnimationFrame(idle);return;}}
+      requestAnimationFrame(f);})(t0);
+  };
+})();
+</script>
