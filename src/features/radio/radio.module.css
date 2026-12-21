@@ -1,0 +1,553 @@
+/* 라디오 "한 줄 방송" (설계 4.6). 움직임은 transform과 opacity로만. */
+
+.root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #070605;
+  color: #f3e6c8;
+  font-family: "Gowun Batang", serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* ---------- 배경과 하늘 ---------- */
+
+.bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  /* 한 번만 정하는 고정 filter. 밝기 변화는 덮개 opacity로만 한다. */
+  filter: brightness(0.38) saturate(0.85);
+}
+.vig {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 42%, transparent 35%, rgba(0, 0, 0, 0.55) 100%);
+}
+.sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lightWrap {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transition: transform 2.8s cubic-bezier(0.45, 0, 0.75, 0.3), opacity 2.4s ease-in;
+}
+.lightDim {
+  opacity: 0.35;
+}
+.skyGone .lightWrap {
+  transform: translate3d(0, -220px, 0);
+  opacity: 0;
+}
+.skyReduced .lightWrap {
+  transition: opacity 0.6s;
+}
+.skyReduced.skyGone .lightWrap {
+  transform: none;
+}
+.sky .warmStar {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: #ffd9a0;
+  box-shadow: 0 0 14px 6px rgba(255, 170, 80, 0.6), 0 0 30px 10px rgba(255, 140, 60, 0.22);
+}
+.amber {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 30%, #e0a656 0%, #b5772c 55%, #6e4418 100%);
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.amberOn {
+  opacity: 0.25;
+}
+
+/* ---------- 위쪽 막대 ---------- */
+
+.top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  height: 52px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+.topOn {
+  opacity: 1;
+}
+.brand {
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: #f3e6c8;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+.brand b {
+  color: #ffcc66;
+  font-weight: 800;
+}
+.cornerTag {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: rgba(243, 230, 200, 0.62);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  animation: fadeIn 0.9s ease both;
+}
+
+/* ON AIR 배지: 회색 바탕 위에 빨간 배지를 겹쳐 opacity로만 켜고 끈다 */
+.badge {
+  position: relative;
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-family: system-ui, sans-serif;
+  line-height: 1;
+}
+.badgeOff,
+.badgeLit {
+  display: block;
+  padding: 5px 9px;
+  border-radius: 4px;
+}
+.badgeOff {
+  background: #34302c;
+  color: #8a837a;
+}
+.badgeLitWrap {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 2s ease;
+}
+.badgeOn {
+  opacity: 1;
+  transition-duration: 0.4s;
+}
+.badgeLit {
+  background: #e0262b;
+  color: #fff;
+  box-shadow: 0 0 14px 3px rgba(255, 60, 60, 0.5);
+  animation: blink 1.6s ease-in-out infinite alternate;
+}
+@keyframes blink {
+  from { opacity: 1; }
+  to { opacity: 0.5; }
+}
+
+/* ---------- 한 줄 방송 ---------- */
+
+.stage {
+  position: absolute;
+  top: 92px;
+  left: 0;
+  right: 0;
+  bottom: 72px;
+  z-index: 5;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 90%, transparent 100%);
+  transition: opacity 0.8s ease;
+}
+.withDock .stage {
+  bottom: 290px;
+}
+.stageHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.track {
+  position: relative;
+  transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+.beat {
+  padding: 0 28px;
+  margin-bottom: 34px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+.cur {
+  opacity: 1;
+  pointer-events: auto;
+  animation: beatIn 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.prev {
+  opacity: 0.35;
+}
+@keyframes beatIn {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+}
+
+.line {
+  max-width: 334px;
+  margin: 0 auto;
+  font-size: 18px;
+  line-height: 1.75;
+  color: #f3e6c8;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75);
+}
+.quote {
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 700;
+  color: #f2c46b;
+}
+.list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  display: grid;
+  row-gap: 18px;
+  justify-items: center;
+}
+.item {
+  animation: beatIn 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.item .line {
+  margin: 0;
+}
+/* 명장면 사진이 붙는 목록: 글은 왼쪽, 사진은 오른쪽 칸에 가지런히 */
+.withScenes {
+  justify-items: stretch;
+  width: 100%;
+  max-width: 250px;
+}
+.withScenes .item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 18px;
+  text-align: left;
+}
+.song {
+  margin: 0 auto;
+  max-width: 334px;
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.45;
+  color: #f2c46b;
+  word-break: keep-all;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.8);
+}
+.songLabel {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: rgba(243, 230, 200, 0.6);
+}
+.listen {
+  margin-top: 20px;
+  min-height: 44px;
+  padding: 0 24px;
+  border: 1px solid rgba(242, 196, 107, 0.75);
+  border-radius: 22px;
+  background: rgba(7, 6, 5, 0.35);
+  color: #f3e6c8;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.beat .mainPhoto {
+  margin-top: 22px;
+}
+
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28px;
+  z-index: 6;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: rgba(243, 230, 200, 0.55);
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+.withDock .hint {
+  bottom: 258px;
+}
+.hintOff {
+  opacity: 0;
+}
+
+/* ---------- 신청곡 도크 ---------- */
+
+.dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  background: #070605;
+  border-top: 1px solid rgba(242, 196, 107, 0.35);
+  animation: fadeIn 0.6s ease both;
+}
+.dockBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 0 0 16px;
+  font-size: 13px;
+  color: rgba(243, 230, 200, 0.75);
+}
+.dockTitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dockClose {
+  flex: none;
+  min-width: 64px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: #f3e6c8;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.player {
+  display: block;
+  width: 100%;
+  height: 200px;
+}
+.player iframe {
+  display: block;
+  width: 100%;
+  height: 200px;
+}
+
+/* ---------- 처음 들어올 때 ---------- */
+
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 28px 8vh;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s ease;
+}
+.introOn {
+  opacity: 1;
+  pointer-events: auto;
+}
+.introBrand {
+  margin-top: 16px;
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 800;
+  font-size: 30px;
+  letter-spacing: 0.06em;
+}
+.introBrand b {
+  color: #ffcc66;
+}
+.introFrom {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: rgba(243, 230, 200, 0.78);
+}
+
+.button {
+  min-height: 48px;
+  padding: 0 28px;
+  border: 1px solid rgba(242, 196, 107, 0.45);
+  border-radius: 24px;
+  background: #2a1c0e;
+  color: #f3e6c8;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.introButton {
+  margin-top: 36px;
+}
+
+/* ---------- 끝난 뒤(코너 빛) ---------- */
+
+.done {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  animation: fadeIn 1.2s ease 1.1s both;
+}
+.withDock .done {
+  bottom: 244px;
+}
+.doneInner {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 92px 18px 40px;
+}
+.caption {
+  margin: 0 0 14px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: rgba(243, 230, 200, 0.55);
+}
+.corners {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  max-width: 380px;
+  row-gap: 6px;
+}
+.cornerBtn {
+  width: 20%;
+  min-height: 72px;
+  padding: 10px 2px 4px;
+  border: 0;
+  background: transparent;
+  color: rgba(243, 230, 200, 0.82);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.35;
+  word-break: keep-all;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: beatIn 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.cornerBtn:nth-child(even) {
+  padding-top: 18px;
+}
+.cornerLight {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff0b8;
+  box-shadow: 0 0 12px 5px rgba(255, 214, 110, 0.55);
+  animation: glow 3.2s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from { opacity: 0.6; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1.12); }
+}
+
+.pile {
+  display: flex;
+  justify-content: center;
+  margin: 30px 0 6px;
+}
+.shareRow {
+  position: relative;
+  margin-top: 28px;
+}
+.lastLight {
+  position: absolute;
+  top: 50%;
+  right: -22px;
+  margin-top: -4px;
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fffbe6;
+  box-shadow: 0 0 14px 6px rgba(255, 220, 130, 0.7), 0 0 34px 12px rgba(255, 190, 80, 0.25);
+  animation: glow 2.6s ease-in-out infinite alternate;
+}
+.again {
+  margin-top: 26px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 14px;
+  color: rgba(243, 230, 200, 0.7);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- 폴라로이드 ---------- */
+
+.polaroid {
+  display: inline-block;
+  margin: 0;
+  background: #f4efe4;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+  transform: rotate(var(--tilt));
+  animation: polaroidIn 1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+@keyframes polaroidIn {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) rotate(var(--tilt)) scale(0.96); }
+}
+.photo {
+  display: block;
+  overflow: hidden;
+  background: #2b2620;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.large { padding: 9px 9px 30px; }
+.large .photo { width: 168px; height: 168px; }
+.small { flex: none; padding: 4px 4px 13px; }
+.small .photo { width: 54px; height: 54px; }
+.pileCard { padding: 6px 6px 20px; }
+.pileCard .photo { width: 92px; height: 92px; }
+
+/* ---------- 동작 줄이기 ---------- */
+
+.reduced .track { transition: none; }
+.reduced .beat { transition-duration: 0.3s; }
+.reduced .cur,
+.reduced .item,
+.reduced .polaroid,
+.reduced .cornerBtn { animation: fadeIn 0.3s ease both; }
+.reduced .done { animation: fadeIn 0.3s ease both; }
+.reduced .badgeLit,
+.reduced .cornerLight,
+.reduced .lastLight { animation: none; }
+.reduced .amber,
+.reduced .intro,
+.reduced .stage { transition-duration: 0.3s; }

@@ -1,35 +1,188 @@
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import YouTube from "react-youtube";
+import { Beat, cornersOf, lightStyleFor, photoPlan, skyFromAnswers, splitQuotes, toBeats } from "./broadcast";
+import Polaroid from "./Polaroid";
 import { buildRadioScript, Segment } from "./radioScript";
+import RadioSky, { SkyLight } from "./RadioSky";
 import { CORNER_TITLES } from "./scriptText";
+import styles from "./radio.module.css";
+import { useReducedMotion } from "../journal/ink/hooks";
+import { PHOTO_CHAPTER } from "../journal/questions";
+import { flyToSky } from "../journal/sky/evaporate";
+import { skyPointFor, SkyMap } from "../journal/sky/skyStore";
 import type { Answers, ReflectionRecord } from "../record/types";
 
 type Props = { record: ReflectionRecord; past: Answers | null };
+type Phase = "pending" | "intro" | "live" | "done";
+
+const LIVE_KEY = "adieuLive";
+const HINT_TAPS = 3;
+const PILE_TILTS = [-7, 5, -3, 8, -5, 3];
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const cx = (...names: Array<string | false | null | undefined>) => names.filter(Boolean).join(" ");
+
+function Quoted({ text }: { text: string }) {
+  return (
+    <>
+      {splitQuotes(text).map((p, i) =>
+        p.quoted ? (
+          <span key={i} className={styles.quote}>
+            {p.text}
+          </span>
+        ) : (
+          <span key={i}>{p.text}</span>
+        )
+      )}
+    </>
+  );
+}
+
+function OnAir({ on }: { on: boolean }) {
+  return (
+    <span className={styles.badge} role="status" aria-label={on ? "방송 중" : "방송 꺼짐"}>
+      <span className={styles.badgeOff}>ON AIR</span>
+      <span className={cx(styles.badgeLitWrap, on && styles.badgeOn)} aria-hidden>
+        <span className={styles.badgeLit}>ON AIR</span>
+      </span>
+    </span>
+  );
+}
 
 export default function Radio({ record, past }: Props) {
+  const reduced = useReducedMotion();
   const segments = useMemo(() => buildRadioScript(record, past, record.publicId), [record, past]);
-  const photos = useMemo(
-    () => [record.photos?.main, ...(record.photos?.more || [])].filter((p): p is string => !!p),
-    [record.photos]
-  );
-  const [shown, setShown] = useState(1);
-  const [photoIndex, setPhotoIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  // share Beat는 한 줄 방송에 넣지 않고, 끝난 뒤(done) 화면이 맡는다
+  const allBeats = useMemo(() => toBeats(segments).filter((b) => b.segments[0].kind !== "share"), [segments]);
+  const finalBeat = allBeats[allBeats.length - 1];
+  const corners = useMemo(() => cornersOf(allBeats), [allBeats]);
+  const answerSky = useMemo(() => skyFromAnswers(record.answers), [record.answers]);
+  const plan = useMemo(() => photoPlan(record.photos), [record.photos]);
+
+  const [phase, setPhase] = useState<Phase>("pending");
+  const [replayCorner, setReplayCorner] = useState<number | null>(null);
+  const [run, setRun] = useState(0);
+  const [idx, setIdx] = useState(0);
+  const [taps, setTaps] = useState(0);
+  const [arrived, setArrived] = useState<SkyMap>({});
+  const [dock, setDock] = useState<{ videoId: string; title: string } | null>(null);
   const [copied, setCopied] = useState(false);
-  const finished = shown >= segments.length;
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const placedRef = useRef<SkyMap>({}); // 날아가는 중인 빛까지 포함한 라디오 빛 자리
+  const aliveRef = useRef(true);
+
+  const beats = useMemo(
+    () => (replayCorner === null ? allBeats : allBeats.filter((b) => b.corner === replayCorner)),
+    [allBeats, replayCorner]
+  );
+  const current: Beat | undefined = beats[idx];
 
   useEffect(() => {
-    if (photos.length < 2 || finished) return;
-    const timer = setInterval(() => setPhotoIndex((i) => (i + 1) % photos.length), 4000);
-    return () => clearInterval(timer);
-  }, [photos.length, finished]);
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+
+  // 마지막 장면에서 넘어왔으면 intro를 건너뛴다. StrictMode에서 두 번 돌아도 처음 정한 값을 지킨다.
+  useEffect(() => {
+    let fromFinale = false;
+    try {
+      if (window.sessionStorage.getItem(LIVE_KEY) === record.publicId) {
+        fromFinale = true;
+        window.sessionStorage.removeItem(LIVE_KEY);
+      }
+    } catch {
+      // sessionStorage를 못 쓰면 intro부터 보여 준다
+    }
+    setPhase((p) => (p !== "pending" ? p : fromFinale ? "live" : "intro"));
+  }, [record.publicId]);
+
+  // 지금 Beat가 무대 가운데 오도록 줄 묶음 전체를 옮긴다(transform만)
+  const measure = useCallback(() => {
+    const stage = stageRef.current;
+    const track = trackRef.current;
+    if (!stage || !track) return;
+    const cur = track.querySelector<HTMLElement>("[data-cur]");
+    if (!cur) return;
+    const y = Math.round(stage.clientHeight / 2 - (cur.offsetTop + cur.offsetHeight / 2));
+    const first = track.dataset.placed !== "1";
+    if (first) track.style.transition = "none";
+    track.style.transform = `translate3d(0,${y}px,0)`;
+    if (first) {
+      void track.offsetHeight; // 첫 자리는 애니메이션 없이 잡는다
+      track.style.transition = "";
+      track.dataset.placed = "1";
+    }
+  }, []);
+
+  useIsoLayoutEffect(() => {
+    measure();
+  }, [measure, idx, run, phase, dock]);
 
   useEffect(() => {
-    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-  }, [shown]);
+    const stage = stageRef.current;
+    const track = trackRef.current;
+    if (!stage || !track || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(stage);
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, [measure, run, phase]);
+
+  const launchLights = (beatIndex: number) => {
+    const root = rootRef.current;
+    const track = trackRef.current;
+    if (!root || !track) return;
+    const rr = root.getBoundingClientRect();
+    const W = root.clientWidth;
+    const H = root.clientHeight;
+    track.querySelectorAll<HTMLElement>(`[data-beat="${beatIndex}"] [data-seg]`).forEach((el) => {
+      const key = `radio-${el.dataset.seg}`;
+      let point = placedRef.current[key];
+      if (!point) {
+        point = skyPointFor(key, { ...answerSky, ...placedRef.current });
+        placedRef.current[key] = point;
+      }
+      const r = el.getBoundingClientRect();
+      const from = { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 };
+      flyToSky(root, from, { x: point.x * W, y: point.y * H }, reduced).then(() => {
+        if (aliveRef.current) setArrived((m) => (m[key] ? m : { ...m, [key]: point }));
+      });
+    });
+  };
 
   const advance = () => {
-    if (!finished) setShown((n) => n + 1);
+    if (phase !== "live" || !current) return;
+    // 끝인사는 하늘로 날리지 않는다. 그 빛은 공유 버튼 옆에 남는 마지막 빛이 된다.
+    if (current !== finalBeat) launchLights(idx);
+    setTaps((t) => t + 1);
+    if (idx + 1 < beats.length) setIdx(idx + 1);
+    else setPhase("done");
+  };
+  const advanceRef = useRef(advance);
+  advanceRef.current = advance;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== " " && e.key !== "Enter") return;
+      const a = document.activeElement as HTMLElement | null;
+      if (a && a.closest && a.closest("button, a, input, textarea, select, iframe")) return;
+      e.preventDefault();
+      advanceRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const startReplay = (corner: number) => {
+    setReplayCorner(corner);
+    setIdx(0);
+    setRun((r) => r + 1);
+    setPhase("live");
   };
 
   const share = async (e: React.MouseEvent) => {
@@ -46,77 +199,205 @@ export default function Radio({ record, past }: Props) {
     }
   };
 
-  const renderSegment = (seg: Segment) => {
-    if (seg.kind === "line") return <p className="animate-fadeIn leading-relaxed">{seg.text}</p>;
-    if (seg.kind === "player") {
-      if (!seg.videoId) return <div className="animate-fadeIn rounded-lg bg-amber-100/10 p-4 text-center">🎵 {seg.title}</div>;
-      return playing ? (
-        <div onClick={(e) => e.stopPropagation()}>
-          <YouTube videoId={seg.videoId} opts={{ width: "100%", height: "200", playerVars: { autoplay: 1 } }} />
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="animate-fadeIn w-full rounded-lg bg-amber-300 py-3 font-bold text-neutral-900"
-          onClick={(e) => {
-            e.stopPropagation();
-            setPlaying(true);
-          }}
-        >
-          ▶ 신청곡 듣기 · {seg.title}
-        </button>
+  const lights: SkyLight[] = useMemo(() => {
+    const out: SkyLight[] = Object.keys(answerSky).map((k) => ({ key: k, ...answerSky[k], look: "normal", born: false }));
+    Object.keys(arrived).forEach((k) =>
+      out.push({ key: k, ...arrived[k], look: lightStyleFor(k.slice("radio-".length)), born: true })
+    );
+    return out;
+  }, [answerSky, arrived]);
+
+  const renderLine = (s: Segment, withPhoto: boolean) => {
+    if (s.kind === "player") {
+      return (
+        <>
+          <p className={styles.songLabel}>신청곡</p>
+          <p data-seg={s.id} className={styles.song}>
+            {s.title}
+          </p>
+          {s.videoId && (
+            <button
+              type="button"
+              className={styles.listen}
+              onClick={(e) => {
+                e.stopPropagation();
+                e.currentTarget.blur();
+                setDock({ videoId: s.videoId, title: s.title });
+              }}
+            >
+              ▶ 듣기
+            </button>
+          )}
+        </>
       );
     }
+    if (s.kind !== "line") return null;
     return (
-      <div className="animate-fadeIn space-y-4 pt-4">
-        {photos.length > 0 && (
-          <div className="grid grid-cols-3 gap-2">
-            {photos.map((src) => (
-              <img key={src} src={src} alt="" className="aspect-square w-full rounded object-cover" />
-            ))}
-          </div>
+      <>
+        <p data-seg={s.id} className={styles.line}>
+          <Quoted text={s.text} />
+        </p>
+        {withPhoto && s.id === "1-3" && plan.main && (
+          <Polaroid src={plan.main} size="large" tilt={-3} delay={reduced ? 0 : 700} className={styles.mainPhoto} />
         )}
-        <button type="button" onClick={share} className="w-full rounded-lg bg-amber-300 py-3 font-bold text-neutral-900">
-          {copied ? "링크를 복사했어요" : "이 방송 친구에게 들려주기"}
-        </button>
-        <a href="/" onClick={(e) => e.stopPropagation()} className="block text-center text-sm text-amber-100/70 underline">
-          나도 사연 보내기
-        </a>
+      </>
+    );
+  };
+
+  const hasScenes = (b: Beat) => plan.scenes.length > 0 && b.segments[0].id.indexOf("2-4-") === 0;
+  // 더미 폭이 약 320px을 넘지 않게 겹침을 정한다(카드 폭 약 104px)
+  const pileStep = plan.pile.length > 1 ? Math.min(70, (320 - 104) / (plan.pile.length - 1)) : 0;
+
+  const renderBeat = (b: Beat, i: number) => {
+    const role = i === idx ? styles.cur : i === idx - 1 ? styles.prev : "";
+    const isCur = i === idx;
+    return (
+      <div key={i} data-beat={i} data-cur={isCur ? "" : undefined} className={cx(styles.beat, role)} aria-hidden={!isCur}>
+        {b.segments.length > 1 ? (
+          <ul className={cx(styles.list, hasScenes(b) && styles.withScenes)}>
+            {b.segments.map((s, k) => {
+              const scene = hasScenes(b) ? plan.scenes[k] : undefined;
+              const delay = reduced ? 0 : k * 450;
+              return (
+                <li key={s.id} className={styles.item} style={{ animationDelay: `${delay}ms` }}>
+                  {renderLine(s, false)}
+                  {scene && <Polaroid src={scene} size="small" tilt={k % 2 ? 5 : -5} delay={delay + (reduced ? 0 : 250)} />}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          renderLine(b.segments[0], true)
+        )}
       </div>
     );
   };
 
+  const isLive = phase === "live";
+  const cornerNo = current ? corners.indexOf(current.corner) + 1 : 0;
+  const introText = record.name ? `오늘 사연은 ${record.name} 님이 보내 주셨어요` : "오늘 사연이 도착했어요";
+
   return (
-    <div className="min-h-screen bg-[#14110f] text-amber-50" onClick={advance}>
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-[#14110f]/90 px-5 py-3 backdrop-blur">
-        <span className="font-bold tracking-widest" style={{ fontFamily: "'Nanum Myeongjo', serif" }}>
-          Adieu FM <span className="text-amber-300">20.26</span>
+    <div
+      ref={rootRef}
+      className={cx(styles.root, reduced && styles.reduced, dock && styles.withDock)}
+      onClick={advance}
+    >
+      <RadioSky
+        image={PHOTO_CHAPTER.image}
+        lights={lights}
+        gone={phase === "done"}
+        amber={isLive && !!current && current.corner === 8}
+        reduced={reduced}
+      />
+
+      <header className={cx(styles.top, (isLive || phase === "done") && styles.topOn)}>
+        <span className={styles.brand}>
+          Adieu FM <b>20.26</b>
         </span>
-        <span
-          className={`rounded px-2 py-0.5 text-xs font-bold ${
-            finished ? "bg-neutral-700 text-neutral-400" : "animate-pulse bg-red-600 text-white"
-          }`}
-        >
-          ON AIR
-        </span>
+        <OnAir on={isLive} />
       </header>
-      {photos.length > 0 && !finished && (
-        <div className="mx-auto mt-4 w-[86%] max-w-md overflow-hidden rounded-xl border-4 border-neutral-700">
-          <img src={photos[photoIndex]} alt="" className="h-56 w-full object-cover opacity-90 transition-opacity duration-700" />
+      {isLive && current && (
+        <p key={current.corner} className={styles.cornerTag}>
+          {cornerNo} / {corners.length} · {CORNER_TITLES[current.corner]}
+        </p>
+      )}
+
+      {phase !== "pending" && phase !== "intro" && (
+        <div ref={stageRef} className={cx(styles.stage, !isLive && styles.stageHidden)}>
+          <div key={run} ref={trackRef} className={styles.track} aria-live="polite">
+            {beats.slice(0, idx + 1).map(renderBeat)}
+          </div>
         </div>
       )}
-      <main className="mx-auto max-w-md space-y-5 px-5 pb-40 pt-6">
-        {segments.slice(0, shown).map((seg, i, arr) => (
-          <div key={seg.id}>
-            {(i === 0 || arr[i - 1].corner !== seg.corner) && (
-              <h2 className="mb-2 mt-6 text-xs tracking-widest text-amber-300/80">{CORNER_TITLES[seg.corner]}</h2>
-            )}
-            {renderSegment(seg)}
+
+      {phase !== "pending" && (
+        <div className={cx(styles.intro, phase === "intro" && styles.introOn)} aria-hidden={phase !== "intro"}>
+          <OnAir on={isLive} />
+          <div className={styles.introBrand}>
+            Adieu FM <b>20.26</b>
           </div>
-        ))}
-      </main>
-      {!finished && (
-        <p className="fixed bottom-6 left-0 right-0 text-center text-xs text-amber-100/60">화면을 탭하면 다음 사연으로 넘어가요</p>
+          <p className={styles.introFrom}>{introText}</p>
+          <button
+            type="button"
+            className={cx(styles.button, styles.introButton)}
+            tabIndex={phase === "intro" ? 0 : -1}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.currentTarget.blur(); // 이어서 Space/Enter로 넘길 수 있게
+              setPhase("live");
+            }}
+          >
+            방송 듣기
+          </button>
+        </div>
+      )}
+
+      <p className={cx(styles.hint, !(isLive && taps < HINT_TAPS) && styles.hintOff)}>화면을 탭하면 다음 이야기로 넘어가요</p>
+
+      {phase === "done" && (
+        <div className={styles.done}>
+          <div className={styles.doneInner}>
+            <p className={styles.caption}>코너 다시 듣기</p>
+            <div className={styles.corners}>
+              {corners.map((c, k) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={styles.cornerBtn}
+                  style={{ animationDelay: `${reduced ? 0 : 1300 + k * 90}ms` }}
+                  aria-label={`${CORNER_TITLES[c]} 다시 듣기`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    startReplay(c);
+                  }}
+                >
+                  <i className={styles.cornerLight} aria-hidden />
+                  <span>{CORNER_TITLES[c]}</span>
+                </button>
+              ))}
+            </div>
+            {plan.pile.length > 0 && (
+              <div className={styles.pile}>
+                {plan.pile.map((src, k) => (
+                  <Polaroid
+                    key={`${k}-${src}`}
+                    src={src}
+                    size="pile"
+                    tilt={PILE_TILTS[k % PILE_TILTS.length]}
+                    delay={reduced ? 0 : 1800 + k * 160}
+                    style={k > 0 ? { marginLeft: Math.round(pileStep - 104) } : undefined}
+                  />
+                ))}
+              </div>
+            )}
+            <div className={styles.shareRow}>
+              <button type="button" className={styles.button} onClick={share}>
+                {copied ? "링크를 복사했어요" : "이 방송 친구에게 들려주기"}
+              </button>
+              <i className={styles.lastLight} aria-hidden />
+            </div>
+            <Link href="/" className={styles.again} onClick={(e) => e.stopPropagation()}>
+              나도 사연 보내기
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {dock && (
+        <div className={styles.dock} onClick={(e) => e.stopPropagation()}>
+          <div className={styles.dockBar}>
+            <span className={styles.dockTitle}>♪ {dock.title}</span>
+            <button type="button" className={styles.dockClose} onClick={() => setDock(null)}>
+              닫기
+            </button>
+          </div>
+          <YouTube
+            videoId={dock.videoId}
+            className={styles.player}
+            opts={{ width: "100%", height: "200", playerVars: { autoplay: 1 } }}
+          />
+        </div>
       )}
     </div>
   );
