@@ -9,7 +9,9 @@ export async function searchYouTubeVideoId(
   if (!q || !apiKey) return null;
   try {
     const params = new URLSearchParams({ part: "snippet", q, type: "video", maxResults: "1", key: apiKey });
-    const res = await fetchImpl(`https://www.googleapis.com/youtube/v3/search?${params.toString()}`);
+    const res = await fetchImpl(`https://www.googleapis.com/youtube/v3/search?${params.toString()}`, {
+      signal: typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? (AbortSignal as any).timeout(5000) : undefined,
+    });
     if (!res.ok) return null;
     const json = await res.json();
     const items: Array<{ id?: { videoId?: string } }> = (json && json.items) || [];

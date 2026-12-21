@@ -174,8 +174,16 @@ export async function generateRadioAi(
     });
     const call = Promise.resolve()
       .then(() => complete({ ...prompt, signal: controller ? controller.signal : undefined }))
-      .then(parseRadioAi)
-      .catch((): null => null);
+      .then((raw) => {
+        const parsed = parseRadioAi(raw);
+        if (!parsed) console.warn("radioAi unusable output");
+        return parsed;
+      })
+      .catch((err: any): null => {
+        // 프롬프트·답은 남기지 않고 상태만 남긴다
+        console.warn("radioAi failed", err && err.status, (err && (err.code || err.name)) || "");
+        return null;
+      });
     const result = await Promise.race([call, timeout]);
     if (!result) return null;
     if (!input.past && !input.older) {

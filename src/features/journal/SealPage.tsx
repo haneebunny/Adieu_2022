@@ -114,9 +114,13 @@ export default function SealPage() {
           <div ref={qRef} className={`${styles.question} j-ink-q`} />
           <InkField writer={writer} value={secret} onChange={setSecret} ariaLabel="비밀 단어" placeholder={`${MIN_SECRET}자 이상`} onEnter={seal} />
           <div className={styles.actions}>
-            <Link href="/river/6" className={styles.skip} style={{ display: "inline-flex", alignItems: "center" }}>
-              ← 이전
-            </Link>
+            {sending ? (
+              <span />
+            ) : (
+              <Link href="/river/6" className={styles.skip} style={{ display: "inline-flex", alignItems: "center" }}>
+                ← 이전
+              </Link>
+            )}
             <button type="button" className={styles.leave} disabled={!secretOk || sending} onClick={seal}>
               {sending ? (slow ? "DJ가 사연을 읽는 중…" : "봉인하는 중…") : "봉인하기"}
             </button>

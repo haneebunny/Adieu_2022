@@ -26,7 +26,8 @@ const contentOf = (completion: OpenAI.Chat.Completions.ChatCompletion) =>
 /** OPENAI_API_KEY가 없으면 undefined(대체 ID를 쓴다). 하루 200회를 넘으면 실패시켜 대체 ID로 넘긴다. */
 export function makeOpenAiComplete(apiKey: string | undefined): Complete | undefined {
   if (!apiKey) return undefined;
-  const client = new OpenAI({ apiKey });
+  // 봉인이 OpenAI 지연에 묶이지 않게 짧게 끊는다(실패하면 대체 ID)
+  const client = new OpenAI({ apiKey, timeout: 6000, maxRetries: 0 });
   return async ({ system, user }) => {
     takeDailyQuota();
     const completion = await client.chat.completions.create({
@@ -37,6 +38,7 @@ export function makeOpenAiComplete(apiKey: string | undefined): Complete | undef
       ],
       // GPT-5 계열은 max_tokens 대신 max_completion_tokens를 받고 temperature를 받지 않는다
       max_completion_tokens: 40,
+      reasoning_effort: "none",
     });
     return contentOf(completion);
   };
@@ -52,6 +54,7 @@ export function radioAiRequest({ system, user }: RadioAiPrompt): OpenAI.Chat.Com
     ],
     response_format: { type: "json_object" },
     max_completion_tokens: 1400,
+    reasoning_effort: "none",
   };
 }
 
