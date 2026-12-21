@@ -5,7 +5,7 @@ import ChapterCover from "./components/ChapterCover";
 import JournalFrame from "./components/JournalFrame";
 import styles from "./components/journal.module.css";
 import { useInkWriter, useReducedMotion } from "./ink/hooks";
-import { chapterLabel, PHOTO_CHAPTER } from "./questions";
+import { chapterLabel, PHOTO_CHAPTER, questionsOf } from "./questions";
 
 export default function PhotoPage() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -44,7 +44,10 @@ export default function PhotoPage() {
           <div className={styles.label}>{chapterLabel(PHOTO_CHAPTER)}</div>
           <div ref={qRef} className={`${styles.question} j-ink-q`} />
           <PhotoPicker userName={userName} onReadyChange={onReadyChange} onBusyChange={onBusyChange} />
-          <div className={styles.actions} style={{ justifyContent: "center" }}>
+          <div className={styles.actions} style={{ justifyContent: "center", gap: 12 }}>
+            <Link href={`/river/5?q=${questionsOf(5).length - 1}`} className={styles.skip} style={{ display: "inline-flex", alignItems: "center" }}>
+              ← 이전
+            </Link>
             {ready && busy ? (
               <span className={styles.note} style={{ color: "#6b4a24" }}>아직 올리는 중이에요…</span>
             ) : ready ? (

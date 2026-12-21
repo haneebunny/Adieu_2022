@@ -26,9 +26,11 @@ type Props = {
   reduced: boolean;
   rootRef: RefObject<HTMLDivElement>;
   onDone: () => void;
+  /* 있으면 "← 이전" 버튼을 보인다 */
+  onBack?: () => void;
 };
 
-export default function QuestionSheet({ question, label, writer, reduced, rootRef, onDone }: Props) {
+export default function QuestionSheet({ question, label, writer, reduced, rootRef, onDone, onBack }: Props) {
   const initial = typeof window === "undefined" ? "" : readAnswer(window.localStorage, question);
   const [values, setValues] = useState<string[]>(Array.isArray(initial) ? initial : [initial]);
   const [state, setState] = useState<"enter" | "in" | "out">("enter");
@@ -109,11 +111,22 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
     return () => vv.removeEventListener("resize", fitKeyboard);
   }, [fitKeyboard]);
 
-  const turnPage = async () => {
+  const turnPage = async (after: () => void = onDone) => {
     setShift(0);
     setState("out");
     await wait(reduced ? 300 : 750);
-    if (mounted.current) onDone();
+    if (mounted.current) after();
+  };
+
+  /* 앞 질문으로. 답은 저장하되 넘김 표시(markPassed)나 빛은 만들지 않는다 */
+  const back = async () => {
+    if (busy || !onBack) return;
+    setBusy(true);
+    fields.current.forEach((f) => f.current && f.current.input && f.current.input.blur());
+    writer.clear();
+    writer.away();
+    draft.current.flush();
+    await turnPage(onBack);
   };
 
   const skip = async () => {
@@ -202,6 +215,11 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
         )}
       </div>
       <div className={styles.actions}>
+        {onBack && (
+          <button type="button" className={styles.skip} onClick={back} disabled={busy}>
+            ← 이전
+          </button>
+        )}
         <button type="button" className={styles.skip} onClick={skip} disabled={busy}>
           넘어가기
         </button>

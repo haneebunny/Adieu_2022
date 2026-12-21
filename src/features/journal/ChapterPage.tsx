@@ -4,7 +4,7 @@ import ChapterCover from "./components/ChapterCover";
 import JournalFrame from "./components/JournalFrame";
 import QuestionSheet from "./components/QuestionSheet";
 import { useInkWriter, useReducedMotion } from "./ink/hooks";
-import { afterQuestion, resumeIndex } from "./progress";
+import { afterQuestion, beforeQuestion, resumeIndex } from "./progress";
 import { ChapterNo, chapterInfo, chapterLabel, PHOTO_CHAPTER, questionsOf } from "./questions";
 
 export default function ChapterPage({ chapter }: { chapter: ChapterNo }) {
@@ -49,6 +49,17 @@ export default function ChapterPage({ chapter }: { chapter: ChapterNo }) {
     }
   }, [chapter, index, router]);
 
+  const prevHref = index == null ? null : beforeQuestion(chapter, index);
+  const back = useCallback(() => {
+    if (index == null || !prevHref) return;
+    if (index > 0) {
+      setIndex(index - 1);
+      router.replace({ pathname: router.pathname, query: { q: index - 1 } }, undefined, { shallow: true });
+    } else {
+      router.push(prevHref);
+    }
+  }, [index, prevHref, router]);
+
   return (
     <JournalFrame
       image={info.image}
@@ -66,6 +77,7 @@ export default function ChapterPage({ chapter }: { chapter: ChapterNo }) {
           reduced={reduced}
           rootRef={rootRef}
           onDone={next}
+          onBack={prevHref ? back : undefined}
         />
       )}
     </JournalFrame>

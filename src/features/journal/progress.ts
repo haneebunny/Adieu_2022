@@ -67,6 +67,16 @@ export function afterQuestion(ch: ChapterNo, index: number): string {
   return ch < 5 ? `/river/${ch + 1}` : "/river/6";
 }
 
+/* 앞 질문으로 가는 주소. 1장 첫 질문에는 앞이 없다 */
+export function beforeQuestion(ch: ChapterNo, index: number): string | null {
+  if (index > 0) return `/river/${ch}?q=${index - 1}`;
+  if (ch > 1) {
+    const prev = (ch - 1) as ChapterNo;
+    return `/river/${prev}?q=${questionsOf(prev).length - 1}`;
+  }
+  return null;
+}
+
 export function photosComplete(s: KV): boolean {
   const photos = toPhotos(loadStoredPhotos(s));
   return !!photos && photos.more.length >= MIN_MORE;

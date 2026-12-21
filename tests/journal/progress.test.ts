@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  afterQuestion, chapterStatus, isAnswered, loadPassed, markPassed, photosComplete, readAnswer, resumeHref, resumeIndex, saveAnswer,
+  afterQuestion, beforeQuestion, chapterStatus, isAnswered, loadPassed, markPassed, photosComplete, readAnswer, resumeHref, resumeIndex, saveAnswer,
 } from "../../src/features/journal/progress";
 import { QUESTIONS, questionsOf } from "../../src/features/journal/questions";
 import type { KV } from "../../src/features/record/storage";
@@ -84,5 +84,18 @@ describe("resumeHref", () => {
     expect(resumeHref(s)).toBe("/river/6");
     s.setItem("photoItems2026", photoItems(5));
     expect(resumeHref(s)).toBe("/river/end");
+  });
+});
+
+describe("beforeQuestion", () => {
+  it("장 안에서는 앞 질문", () => {
+    expect(beforeQuestion(1, 2)).toBe("/river/1?q=1");
+  });
+  it("장의 첫 질문에서는 앞 장의 마지막 질문", () => {
+    expect(beforeQuestion(2, 0)).toBe(`/river/1?q=${questionsOf(1).length - 1}`);
+    expect(beforeQuestion(5, 0)).toBe(`/river/4?q=${questionsOf(4).length - 1}`);
+  });
+  it("1장 첫 질문에서는 없다", () => {
+    expect(beforeQuestion(1, 0)).toBeNull();
   });
 });

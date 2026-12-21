@@ -39,6 +39,17 @@ await page.waitForFunction(() => new URL(location.href).searchParams.get("q") ==
 ok(true, "1번 남기기 → 2번 질문");
 
 await ready();
+await page.getByRole("button", { name: "← 이전" }).click();
+await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "0", null, { timeout: 15000 });
+await ready();
+ok((await page.getByLabel("답").inputValue()) === "버텼다", "← 이전 → 1번 질문, 남긴 답이 채워져 있음");
+ok((await page.getByRole("button", { name: "← 이전" }).count()) === 0, "1장 첫 질문에는 ← 이전 없음");
+ok((await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("sky2026") || "{}")).length)) === 1, "← 이전은 빛을 만들지 않음");
+await page.getByRole("button", { name: "남기기" }).click();
+await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "1", null, { timeout: 15000 });
+ok(true, "다시 남기기 → 2번 질문");
+
+await ready();
 await page.getByRole("button", { name: "넘어가기" }).click();
 await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "2", null, { timeout: 15000 });
 ok(true, "2번 넘어가기 → 3번 질문");
