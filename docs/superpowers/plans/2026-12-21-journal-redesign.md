@@ -3165,3 +3165,42 @@ Expected: 반딧불이 없고 질문이 0.3초 페이드로 나타난다. 남기
 - 5장까지 넘어가는 동안 빛이 쌓이는지
 - 사진 6장 이상 올리기
 - 봉인 → 마지막 장면 → 라디오
+
+---
+
+## 추가 작업 (2026-12-21 오후, 설계 문서 4.7)
+
+### Task 13: 이전으로
+
+설계 문서 4.7 "이전으로"가 요구 사항이다.
+
+**Files:**
+- Modify: `src/features/journal/components/QuestionSheet.tsx`(`onPrev?: () => void` prop과 `← 이전` 버튼)
+- Modify: `src/features/journal/ChapterPage.tsx`(prev 계산)
+- Modify: `src/features/journal/PhotoPage.tsx`, `src/features/journal/SealPage.tsx`
+- Modify: `src/features/journal/components/journal.module.css`
+- Modify: `scripts/e2e-journal.mjs`
+
+`progress.ts`에 순수 함수 `beforeQuestion(chapter, index): string | null`(앞 질문 href, 1장 첫 질문이면 null)을 추가하고 테스트를 단다. e2e에는 "2번 질문에서 이전 → 1번 질문에 남긴 답이 채워져 있음" 단계를 더한다.
+커밋: `feat: 질문에서 이전으로 돌아가 답 고치기`
+
+### Task 14: 라디오 배경음, 사진 크게 보기, 처음부터 다시 듣기
+
+설계 문서 4.7의 세 항목이 요구 사항이다.
+
+**Files:**
+- Modify: `src/features/radio/Radio.tsx`, `src/features/radio/radio.module.css`
+- Create: `src/features/radio/BackgroundSong.tsx`(숨긴 플레이어, 음소거, 막힘 감지), `src/features/radio/PhotoViewer.tsx`
+- Modify: `src/features/radio/broadcast.ts`(대표+장면+더미 순서의 전체 사진 목록 함수와 테스트)
+
+커밋: `feat: 라디오 배경음 자동 재생, 사진 크게 보기, 처음부터 다시 듣기`
+
+### Task 15: 2024·2025 기록 함께 찾고 비교·보기
+
+설계 문서 4.7 "이전 기록 비교와 보기"가 요구 사항이다. 서버(pastRecord, find API, submission, submit), 첫 화면, 저장 키 `olderPublicId`, collectSubmission, EndingSwitch, radioScript·scriptText(8코너 "2년 전" 줄), 라디오 끝 화면 버튼을 다룬다. 단위 테스트를 단다.
+커밋: `feat: 2024·2025 기록을 이름으로 함께 찾아 비교하고 예전 결과 보기`
+
+### Task 16: AI 한마디, DJ의 편지, 3년의 흐름
+
+설계 문서 4.7 "AI 한마디와 편지"가 요구 사항이다. 모델은 오너 결정에 따른다. 서버 생성 함수(프롬프트, 검증, 시간 제한)와 테스트(가짜 complete 함수), submit 연결, 문서 `radioAi`, 라디오 끼워 넣기(코너 10 「DJ의 편지」)를 다룬다.
+커밋: `feat: 봉인 때 AI가 코너 한마디와 DJ의 편지를 써 라디오에 넣기`
