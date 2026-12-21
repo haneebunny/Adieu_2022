@@ -38,5 +38,11 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
     "vitest": "^2.1.9"
+  },
+  "resolutions": {
+    "@firebase/database": "1.0.10",
+    "@firebase/database-compat": "2.0.1",
+    "@firebase/util": "1.10.2",
+    "@firebase/component": "0.6.11"
   }
 }
