@@ -37,3 +37,6 @@ next-env.d.ts
 
 # brainstorming mockups
 .superpowers/
+
+# 친구들 응답 백업(절대 커밋하지 않음)
+.firebase-private/
