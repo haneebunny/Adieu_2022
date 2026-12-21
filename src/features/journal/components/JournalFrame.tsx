@@ -21,7 +21,7 @@ export function useSky(): { map: SkyMap; bornKey: string | null } {
 type Props = {
   image: string;
   lit?: boolean;
-  topbar?: { position?: string } | null;
+  topbar?: { position?: string; back?: boolean } | null;
   rootRef?: RefObject<HTMLDivElement>;
   children?: ReactNode;
 };
@@ -32,6 +32,7 @@ export default function JournalFrame({ image, lit, topbar, rootRef, children }: 
   return (
     <div ref={rootRef} className={styles.root}>
       <div className={`${styles.bg} ${lit ? styles.bgLit : ""}`} style={{ backgroundImage: `url(${image})` }} />
+      <div className={`${styles.shade} ${lit ? styles.shadeOff : ""}`} />
       <div className={styles.vig} />
       <div className={styles.sky} aria-hidden>
         {keys.map((k) => (
@@ -44,7 +45,7 @@ export default function JournalFrame({ image, lit, topbar, rootRef, children }: 
       </div>
       {topbar && (
         <div className={styles.topbar}>
-          <Link href="/river/contents">← 목차</Link>
+          {topbar.back === false ? <span /> : <Link href="/river/contents">← 목차</Link>}
           <span>{topbar.position || ""}</span>
           <span aria-label={`모은 빛 ${keys.length}개`}>✦ 빛 {keys.length}</span>
         </div>

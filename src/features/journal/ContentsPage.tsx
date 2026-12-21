@@ -21,7 +21,7 @@ export default function ContentsPage() {
   const nowIndex = rows.findIndex((r) => !r.done);
 
   return (
-    <JournalFrame image="/img/river_2.webp" topbar={{ position: "목차" }}>
+    <JournalFrame image="/img/river_2.webp" topbar={{ position: "목차", back: false }}>
       <div className={`${styles.sheet} ${styles.sheetIn}`}>
         <div className={styles.label}>CONTENTS</div>
         <div className={styles.question} style={{ textAlign: "center", minHeight: 0, marginBottom: 12 }}>

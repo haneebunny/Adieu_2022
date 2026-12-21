@@ -19,12 +19,12 @@
   background-size: cover;
   background-position: center;
   /* 한 번만 정하는 고정 filter. 밝기 변화는 덮개 opacity로만 한다. */
-  filter: brightness(0.38) saturate(0.85);
+  filter: brightness(0.27) saturate(0.8);
 }
 .vig {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 42%, transparent 35%, rgba(0, 0, 0, 0.55) 100%);
+  background: radial-gradient(ellipse at 50% 42%, transparent 30%, rgba(0, 0, 0, 0.72) 100%);
 }
 .sky {
   position: absolute;
@@ -111,8 +111,8 @@
   text-align: center;
   font-size: 12px;
   letter-spacing: 0.06em;
-  color: rgba(243, 230, 200, 0.62);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  color: rgba(243, 230, 200, 0.82);
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9);
   pointer-events: none;
   animation: fadeIn 0.9s ease both;
 }
@@ -122,9 +122,9 @@
   position: relative;
   display: inline-block;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  font-family: system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  font-family: "Nanum Myeongjo", serif;
   line-height: 1;
 }
 .badgeOff,
@@ -426,7 +426,7 @@
   margin: 0 0 14px;
   font-size: 12px;
   letter-spacing: 0.14em;
-  color: rgba(243, 230, 200, 0.55);
+  color: rgba(243, 230, 200, 0.7);
 }
 .corners {
   display: flex;
@@ -437,7 +437,8 @@
   row-gap: 6px;
 }
 .cornerBtn {
-  width: 20%;
+  width: 25%;
+  text-wrap: balance;
   min-height: 72px;
   padding: 10px 2px 4px;
   border: 0;
@@ -548,6 +549,11 @@
 .reduced .badgeLit,
 .reduced .cornerLight,
 .reduced .lastLight { animation: none; }
+.reduced .cornerTag,
+.reduced .dock { animation-duration: 0.3s; }
+.reduced .top,
+.reduced .hint,
+.reduced .badgeLitWrap,
 .reduced .amber,
 .reduced .intro,
 .reduced .stage { transition-duration: 0.3s; }

@@ -110,7 +110,7 @@ export default function CoverPage() {
         )}
 
         {canStart && (
-          <button type="button" className={styles.pill} style={{ marginTop: 26 }} onClick={start}>
+          <button type="button" className={`${styles.pill} ${styles.start}`} onClick={start}>
             펜을 들다
           </button>
         )}
