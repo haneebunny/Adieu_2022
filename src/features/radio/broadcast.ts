@@ -63,11 +63,17 @@ export function skyFromAnswers(answers: Record<string, unknown>): SkyMap {
   return map;
 }
 
+/**
+ * listCount: 방송에 실제로 나온 명장면 목록(2-4-*) 줄 수. 그 줄마다 사진을 한 장씩 붙이고(최대 3장),
+ * 붙이지 못한 사진은 더미 앞쪽으로 보내 한 장도 빠지지 않게 한다.
+ */
 export function photoPlan(
-  photos: { main?: string; more?: string[] } | null
+  photos: { main?: string; more?: string[] } | null,
+  listCount: number
 ): { main: string | null; scenes: string[]; pile: string[] } {
   const more = ((photos && photos.more) || []).filter((p) => !!p);
-  return { main: (photos && photos.main) || null, scenes: more.slice(0, 3), pile: more.slice(3) };
+  const n = Math.max(0, Math.min(3, listCount));
+  return { main: (photos && photos.main) || null, scenes: more.slice(0, n), pile: more.slice(n) };
 }
 
 export function lightStyleFor(segmentId: string): "normal" | "warm" | "dim" {

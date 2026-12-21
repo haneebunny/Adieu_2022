@@ -20,6 +20,7 @@ const LIVE_KEY = "adieuLive";
 const HINT_TAPS = 3;
 const PILE_TILTS = [-7, 5, -3, 8, -5, 3];
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const isSceneLine = (id: string) => /^2-4-\d+$/.test(id); // 명장면 목록 줄
 const cx = (...names: Array<string | false | null | undefined>) => names.filter(Boolean).join(" ");
 
 function Quoted({ text }: { text: string }) {
@@ -57,7 +58,10 @@ export default function Radio({ record, past }: Props) {
   const finalBeat = allBeats[allBeats.length - 1];
   const corners = useMemo(() => cornersOf(allBeats), [allBeats]);
   const answerSky = useMemo(() => skyFromAnswers(record.answers), [record.answers]);
-  const plan = useMemo(() => photoPlan(record.photos), [record.photos]);
+  const plan = useMemo(
+    () => photoPlan(record.photos, segments.filter((s) => isSceneLine(s.id)).length),
+    [record.photos, segments]
+  );
 
   const [phase, setPhase] = useState<Phase>("pending");
   const [replayCorner, setReplayCorner] = useState<number | null>(null);
@@ -244,7 +248,7 @@ export default function Radio({ record, past }: Props) {
     );
   };
 
-  const hasScenes = (b: Beat) => plan.scenes.length > 0 && b.segments[0].id.indexOf("2-4-") === 0;
+  const hasScenes = (b: Beat) => plan.scenes.length > 0 && isSceneLine(b.segments[0].id);
   // 더미 폭이 약 320px을 넘지 않게 겹침을 정한다(카드 폭 약 104px)
   const pileStep = plan.pile.length > 1 ? Math.min(70, (320 - 104) / (plan.pile.length - 1)) : 0;
 
@@ -253,7 +257,7 @@ export default function Radio({ record, past }: Props) {
     const isCur = i === idx;
     return (
       <div key={i} data-beat={i} data-cur={isCur ? "" : undefined} className={cx(styles.beat, role)} aria-hidden={!isCur}>
-        {b.segments.length > 1 ? (
+        {b.segments.length > 1 || hasScenes(b) ? (
           <ul className={cx(styles.list, hasScenes(b) && styles.withScenes)}>
             {b.segments.map((s, k) => {
               const scene = hasScenes(b) ? plan.scenes[k] : undefined;

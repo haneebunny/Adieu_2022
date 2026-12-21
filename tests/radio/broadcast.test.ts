@@ -103,30 +103,49 @@ describe("photoPlan", () => {
   const more = (n: number) => Array.from({ length: n }, (_, i) => `m${i}`);
 
   it("사진이 없으면 모두 비어 있다", () => {
-    expect(photoPlan(null)).toEqual({ main: null, scenes: [], pile: [] });
+    expect(photoPlan(null, 3)).toEqual({ main: null, scenes: [], pile: [] });
   });
 
   it("more 0장", () => {
-    expect(photoPlan({ main: "M", more: [] })).toEqual({ main: "M", scenes: [], pile: [] });
+    expect(photoPlan({ main: "M", more: [] }, 3)).toEqual({ main: "M", scenes: [], pile: [] });
   });
 
   it("more 2장은 모두 scenes", () => {
-    expect(photoPlan({ main: "M", more: more(2) })).toEqual({ main: "M", scenes: ["m0", "m1"], pile: [] });
+    expect(photoPlan({ main: "M", more: more(2) }, 3)).toEqual({ main: "M", scenes: ["m0", "m1"], pile: [] });
   });
 
   it("more 3장은 모두 scenes", () => {
-    expect(photoPlan({ main: "M", more: more(3) })).toEqual({ main: "M", scenes: ["m0", "m1", "m2"], pile: [] });
+    expect(photoPlan({ main: "M", more: more(3) }, 3)).toEqual({ main: "M", scenes: ["m0", "m1", "m2"], pile: [] });
   });
 
   it("more 7장이면 나머지 4장이 pile이고 대표 사진은 pile에 없다", () => {
-    const plan = photoPlan({ main: "M", more: more(7) });
+    const plan = photoPlan({ main: "M", more: more(7) }, 3);
     expect(plan.scenes).toEqual(["m0", "m1", "m2"]);
     expect(plan.pile).toEqual(["m3", "m4", "m5", "m6"]);
     expect(plan.pile).not.toContain("M");
   });
 
+  it("명장면 목록이 짧으면 남는 scenes 사진이 pile 앞으로 간다(사진이 빠지지 않는다)", () => {
+    const expected: Record<number, { scenes: string[]; pile: string[] }> = {
+      0: { scenes: [], pile: ["m0", "m1", "m2", "m3", "m4", "m5", "m6"] },
+      1: { scenes: ["m0"], pile: ["m1", "m2", "m3", "m4", "m5", "m6"] },
+      2: { scenes: ["m0", "m1"], pile: ["m2", "m3", "m4", "m5", "m6"] },
+      3: { scenes: ["m0", "m1", "m2"], pile: ["m3", "m4", "m5", "m6"] },
+    };
+    [0, 1, 2, 3].forEach((n) => {
+      const plan = photoPlan({ main: "M", more: more(7) }, n);
+      expect({ scenes: plan.scenes, pile: plan.pile }).toEqual(expected[n]);
+      const all = plan.scenes.concat(plan.pile);
+      expect(all.slice().sort()).toEqual(more(7)); // 모든 사진이 정확히 한 번
+    });
+  });
+
+  it("목록이 3보다 길어도 scenes는 최대 3장", () => {
+    expect(photoPlan({ main: "M", more: more(5) }, 5).scenes).toEqual(["m0", "m1", "m2"]);
+  });
+
   it("대표 사진이 비어 있으면 main은 null", () => {
-    expect(photoPlan({ main: "", more: more(1) }).main).toBeNull();
+    expect(photoPlan({ main: "", more: more(1) }, 3).main).toBeNull();
   });
 });
 
