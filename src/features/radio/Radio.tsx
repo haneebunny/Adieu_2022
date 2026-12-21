@@ -89,7 +89,7 @@ export default function Radio({ record, past }: Props) {
   return (
     <div className="min-h-screen bg-[#14110f] text-amber-50" onClick={advance}>
       <header className="sticky top-0 z-10 flex items-center justify-between bg-[#14110f]/90 px-5 py-3 backdrop-blur">
-        <span className="font-bold tracking-widest">
+        <span className="font-bold tracking-widest" style={{ fontFamily: "'Nanum Myeongjo', serif" }}>
           Adieu FM <span className="text-amber-300">20.26</span>
         </span>
         <span
