@@ -40,6 +40,14 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
   const fields = useRef<Array<{ current: InkFieldHandle | null }>>(values.map(() => ({ current: null })));
   const isList = question.kind.type === "list";
   const hasValue = values.some((v) => v.trim() !== "");
+  /* 넘기는 중에 화면을 떠나면 다음 질문으로 끌고 가지 않는다 */
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   /* 등장 → 반딧불이 질문을 쓴다 */
   useEffect(() => {
@@ -79,7 +87,7 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
     setShift(0);
     setState("out");
     await wait(reduced ? 300 : 750);
-    onDone();
+    if (mounted.current) onDone();
   };
 
   const skip = async () => {
@@ -113,10 +121,13 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
       notifySky(question.key);
     })();
     await wait(reduced ? 200 : 1100);
+    if (!mounted.current) return;
     if (reactRef.current) await writer.write(reactRef.current, question.reaction);
+    if (!mounted.current) return;
     writer.away();
     await flight;
     await wait(350);
+    if (!mounted.current) return;
     await turnPage();
   };
 
