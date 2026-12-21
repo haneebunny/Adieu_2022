@@ -4,25 +4,93 @@ import type { SkyPoint } from "../sky/skyStore";
 type Props = { image: string; name: string; points: SkyPoint[]; reduced: boolean; onEnd: () => void };
 type Part = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; seed: number; spark: boolean };
 
+// 배경 그림은 이 밝기로 한 번만 정하고, 어두워지는 정도는 검은 덮개의 opacity로만 바꾼다(매 프레임 filter를 바꾸지 않기)
+const BG_BRIGHT = 0.45;
+const dimFor = (brightness: number) => String(1 - brightness / BG_BRIGHT);
+
+// 화면이 가려지면 멈췄다가, 가려진 시간만큼 미뤄서 다시 거는 타이머 묶음
+function pausableTimers() {
+  type Job = { due: number; fn: () => void; id: ReturnType<typeof setTimeout> };
+  const jobs: Job[] = [];
+  const arm = (j: Job) => {
+    j.id = setTimeout(() => {
+      jobs.splice(jobs.indexOf(j), 1);
+      j.fn();
+    }, Math.max(0, j.due - performance.now()));
+  };
+  return {
+    add(delay: number, fn: () => void) {
+      const j: Job = { due: performance.now() + delay, fn, id: undefined as unknown as ReturnType<typeof setTimeout> };
+      jobs.push(j);
+      arm(j);
+    },
+    pause() {
+      jobs.forEach((j) => clearTimeout(j.id));
+    },
+    resume(shift: number) {
+      jobs.forEach((j) => {
+        j.due += shift;
+        arm(j);
+      });
+    },
+    clear() {
+      jobs.forEach((j) => clearTimeout(j.id));
+      jobs.length = 0;
+    },
+  };
+}
+
 export default function Finale({ image, name, points, reduced, onEnd }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const cvRef = useRef<HTMLCanvasElement>(null);
-  const bgRef = useRef<HTMLDivElement>(null);
+  const dimRef = useRef<HTMLDivElement>(null);
+  const warmRef = useRef<HTMLDivElement>(null);
   const [onAir, setOnAir] = useState(false);
   const [lamp, setLamp] = useState(false);
   const endRef = useRef(onEnd);
   endRef.current = onEnd; // 부모가 새 함수를 넘겨도 애니메이션을 다시 시작하지 않도록 참조로만 쓴다
 
   useEffect(() => {
+    const timers = pausableTimers();
+    let raf = 0;
+    let t0 = performance.now();
+    let frame: ((now: number) => void) | null = null;
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      const now = performance.now();
+      if (document.hidden) {
+        if (hiddenAt) return;
+        hiddenAt = now;
+        cancelAnimationFrame(raf);
+        timers.pause();
+      } else {
+        if (!hiddenAt) return;
+        const shift = now - hiddenAt;
+        hiddenAt = 0;
+        t0 += shift;
+        timers.resume(shift);
+        if (frame) raf = requestAnimationFrame(frame);
+      }
+    };
+    const listen = () => {
+      document.addEventListener("visibilitychange", onVisibility);
+      if (document.hidden) onVisibility();
+      return () => {
+        document.removeEventListener("visibilitychange", onVisibility);
+        cancelAnimationFrame(raf);
+        timers.clear();
+      };
+    };
     if (reduced) {
       setOnAir(true);
       setLamp(true);
-      const t = setTimeout(() => endRef.current(), 2000);
-      return () => clearTimeout(t);
+      timers.add(2000, () => endRef.current());
+      return listen();
     }
     const root = rootRef.current!;
     const cv = cvRef.current!;
-    const bg = bgRef.current!;
+    const dim = dimRef.current!;
+    const warmEl = warmRef.current!;
     const W = root.clientWidth;
     const H = root.clientHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -73,10 +141,8 @@ export default function Finale({ image, name, points, reduced, onEnd }: Props) {
     };
     const cx = W / 2;
     const cy = H * 0.46;
-    const t0 = performance.now();
-    let raf = 0;
+    t0 = performance.now();
     let lit = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
     const f = (now: number) => {
       const t = now - t0;
       ctx.clearRect(0, 0, W, H);
@@ -100,7 +166,7 @@ export default function Finale({ image, name, points, reduced, onEnd }: Props) {
         if (m > 0) glow(cx, cy, 10 + m * 36, 0.55 * m, "255,215,120");
         ctx.globalCompositeOperation = "source-over";
         stepParts(now);
-        bg.style.filter = `brightness(${0.32 - 0.12 * Math.min(1, t / 2600)}) saturate(.8)`;
+        dim.style.opacity = dimFor(0.32 - 0.12 * Math.min(1, t / 2600));
       } else if (t < 4200) {
         const u = (t - 2600) / 1600;
         const pul = 1 + Math.sin(u * Math.PI * 5) * 0.12 * u;
@@ -122,13 +188,15 @@ export default function Finale({ image, name, points, reduced, onEnd }: Props) {
         const warm = Math.min(1, v * 1.4);
         ctx.fillStyle = `rgba(255,120,40,${0.16 * warm})`;
         ctx.fillRect(0, 0, W, H);
-        bg.style.filter = `brightness(${0.2 + 0.25 * warm}) saturate(${0.8 + 0.6 * warm}) sepia(${0.4 * warm})`;
+        dim.style.opacity = dimFor(0.2 + 0.25 * warm);
+        warmEl.style.opacity = String(0.15 * warm);
       } else if (t < 9000) {
         const w = (t - 7200) / 1800;
         stepParts(now);
         ctx.fillStyle = `rgba(0,0,0,${0.55 * w})`;
         ctx.fillRect(0, 0, W, H);
-        bg.style.filter = `brightness(${0.45 - 0.37 * w}) saturate(.9)`;
+        dim.style.opacity = dimFor(0.45 - 0.37 * w);
+        warmEl.style.opacity = "0";
         if (Math.random() < 0.5) emit(Math.random() * W, -10, 1, 4, -0.2);
       } else {
         stepParts(now);
@@ -137,24 +205,25 @@ export default function Finale({ image, name, points, reduced, onEnd }: Props) {
         if (!lit) {
           lit = true;
           setOnAir(true);
-          timers.push(setTimeout(() => setLamp(true), 300));
-          timers.push(setTimeout(() => setLamp(false), 420));
-          timers.push(setTimeout(() => setLamp(true), 560));
-          timers.push(setTimeout(() => endRef.current(), 2600));
+          timers.add(300, () => setLamp(true));
+          timers.add(420, () => setLamp(false));
+          timers.add(560, () => setLamp(true));
+          timers.add(2600, () => endRef.current());
         }
       }
       raf = requestAnimationFrame(f);
     };
+    frame = f;
     raf = requestAnimationFrame(f);
-    return () => {
-      cancelAnimationFrame(raf);
-      timers.forEach(clearTimeout);
-    };
+    return listen();
   }, [points, reduced]);
 
   return (
     <div ref={rootRef} style={{ position: "relative", width: "100%", height: "100dvh", overflow: "hidden", background: "#070605" }}>
-      <div ref={bgRef} style={{ position: "absolute", inset: 0, backgroundImage: `url(${image})`, backgroundSize: "cover", backgroundPosition: "center", filter: "brightness(.32) saturate(.85)" }} />
+      <div style={{ position: "absolute", inset: 0, backgroundImage: `url(${image})`, backgroundSize: "cover", backgroundPosition: "center", filter: `brightness(${BG_BRIGHT}) saturate(.85)` }} />
+      {/* 타오를 때의 따뜻한 빛(예전 sepia·saturate 대신) */}
+      <div ref={warmRef} style={{ position: "absolute", inset: 0, background: "#ffa860", mixBlendMode: "soft-light", opacity: 0 }} />
+      <div ref={dimRef} style={{ position: "absolute", inset: 0, background: "#000", opacity: dimFor(0.32) }} />
       <canvas ref={cvRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       <div style={{ position: "absolute", top: "36%", left: 0, right: 0, textAlign: "center", opacity: onAir ? 1 : 0, transition: "opacity 1.2s" }}>
         <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: 4, fontSize: 12, fontWeight: 700, letterSpacing: ".12em", background: lamp ? "#e0262b" : "#3a1010", color: lamp ? "#fff" : "#7a4a4a", boxShadow: lamp ? "0 0 18px 4px rgba(255,60,60,.55)" : "none" }}>
