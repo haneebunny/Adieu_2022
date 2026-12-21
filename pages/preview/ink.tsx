@@ -22,6 +22,7 @@ export default function InkPreview() {
         <div ref={aRef} className="j-ink-a" style={{ lineHeight: 1.75, wordBreak: "keep-all" }} />
         <textarea
           aria-label="답"
+          spellCheck={false}
           value={value}
           onFocus={() => aRef.current && writer && writer.focus(aRef.current)}
           onBlur={() => writer && writer.away()}
