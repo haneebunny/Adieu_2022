@@ -1,5 +1,5 @@
 import { diffInput, joinsPrevious, splitWords } from "./glyphs";
-import { glyphDuration, NB, Rect, revealPercent, springParams, strokeCount, strokeTarget, travelTime, WriteSpeed } from "./motion";
+import { catchUpCount, glyphDuration, NB, Rect, revealPercent, springParams, strokeCount, strokeTarget, travelTime, WriteSpeed } from "./motion";
 import { SpringState, stepSpring } from "./spring";
 
 type Job = {
@@ -139,6 +139,7 @@ export class InkWriter {
       if (this.reduced) g.classList.add("j-done", "j-dry", "j-fade");
       else this.jobs.push({ g, speed: "typing", from: imeSwap && idx === 0 ? 35 : null });
     });
+    if (!this.reduced) this.catchUp();
     this.display = display;
     this.mode = "caret";
   }
@@ -208,6 +209,20 @@ export class InkWriter {
       job.g.classList.add("j-active");
       job.g.style.setProperty("--p", String(job.from != null ? job.from : -10));
     }
+  }
+
+  /** 입력 글자가 너무 밀리면(붙여넣기) 끝의 몇 글자만 남기고 바로 마른 글자로 끝낸다. */
+  private catchUp() {
+    const backlog = (this.job && this.job.speed === "typing" ? [this.job] : []).concat(this.jobs.filter((j) => j.speed === "typing"));
+    const done = backlog.slice(0, catchUpCount(backlog.length));
+    if (!done.length) return;
+    done.forEach((j) => {
+      j.g.classList.remove("j-active");
+      j.g.style.removeProperty("--p");
+      j.g.classList.add("j-done", "j-dry");
+    });
+    this.jobs = this.jobs.filter((j) => done.indexOf(j) < 0);
+    if (this.job && done.indexOf(this.job) >= 0) this.job = null;
   }
 
   private finish(g: HTMLElement) {

@@ -44,3 +44,10 @@ export function revealPercent(penX: number, r: Rect, u: number): number {
   const byTime = ((u - 0.2) / 0.8) * 100;
   return Math.max(-10, Math.min(112, Math.max(byPen, byTime)));
 }
+
+/* 붙여넣기처럼 한꺼번에 들어온 글자가 밀리면, 끝의 몇 글자만 반딧불이 쓰고 나머지는 바로 보여 준다 */
+export const CATCH_UP_AFTER = 6;
+export const CATCH_UP_KEEP = 2;
+export function catchUpCount(backlog: number): number {
+  return backlog > CATCH_UP_AFTER ? backlog - CATCH_UP_KEEP : 0;
+}

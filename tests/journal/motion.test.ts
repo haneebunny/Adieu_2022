@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glyphDuration, NB, revealPercent, springParams, strokeCount, strokeTarget, travelTime } from "../../src/features/journal/ink/motion";
+import { CATCH_UP_AFTER, CATCH_UP_KEEP, catchUpCount, glyphDuration, NB, revealPercent, springParams, strokeCount, strokeTarget, travelTime } from "../../src/features/journal/ink/motion";
 
 const mid = () => 0.5; // 편차 1.0배
 
@@ -45,5 +45,16 @@ describe("motion", () => {
     expect(revealPercent(0, r, 1)).toBe(100);
     expect(revealPercent(-1000, r, 0)).toBe(-10);
     expect(revealPercent(1000, r, 1)).toBe(112);
+  });
+});
+
+describe("붙여넣기 따라잡기", () => {
+  it("밀린 글자가 6개 이하면 그대로, 넘으면 끝 2글자만 남긴다", () => {
+    expect(CATCH_UP_AFTER).toBe(6);
+    expect(CATCH_UP_KEEP).toBe(2);
+    expect(catchUpCount(0)).toBe(0);
+    expect(catchUpCount(6)).toBe(0);
+    expect(catchUpCount(7)).toBe(5);
+    expect(catchUpCount(43)).toBe(41);
   });
 });
