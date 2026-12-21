@@ -14,6 +14,15 @@ interface AnswerData {
   [key: string]: any; // 모든 답변 데이터
 }
 
+/** 예전 기록의 연도. 숫자를 고정하지 않고 기록에서 읽는다. */
+function recordYearOf(d: Record<string, any>): number | null {
+  if (typeof d.year === "number") return d.year;
+  const ts = d.createdAt;
+  const dt: Date | null = ts && typeof ts.toDate === "function" ? ts.toDate() : ts instanceof Date ? ts : null;
+  if (!dt) return null;
+  return dt.getMonth() >= 9 ? dt.getFullYear() : dt.getFullYear() - 1;
+}
+
 export default function EndingPage({ publicId }: { publicId: string }) {
   const [data, setData] = useState<AnswerData | null>(null);
   const [images, setImages] = useState<string[]>([]);
@@ -146,10 +155,13 @@ export default function EndingPage({ publicId }: { publicId: string }) {
 
   // 🔹 이후 JSX에서 쓸 이름 (문서에 name이 없으면 publicId라도 보여주기)
   const userName: string = data.name || publicId;
+  // 🔹 기록의 연도: 2024 기록은 year 필드, 2025 기록은 작성 시각(11~12월이면 그해, 1~3월이면 전해)
+  const recordYear = recordYearOf(data);
+  const yearLabel = recordYear ? String(recordYear) : "";
 
   return (
     <S.Wrapper className="w-full min-h-screen flex flex-col items-center bg-gray-100 text-black">
-      <h1>{userName}의 2026 ?</h1>
+      <h1>{userName}의 {yearLabel} ?</h1>
       <h1>"{data?.answer1}"</h1>
       <div className="w-full border border-b" />
 
@@ -175,7 +187,7 @@ export default function EndingPage({ publicId }: { publicId: string }) {
               "/img/placeholder.png"
             }
           />
-          <span>▲ {userName}의 2026년을 대표하는 사진이다. </span>
+          <span>▲ {userName}의 {yearLabel ? `${yearLabel}년` : "한 해"}을 대표하는 사진이다. </span>
         </S.ArticleStyle>
 
         <S.ArticleStyle className="col-span-2">
@@ -314,7 +326,7 @@ export default function EndingPage({ publicId }: { publicId: string }) {
         <S.ArticleStyle className="col-span-2">
           <h2 className="text-center">그의 왓츠인마이엠피쓰리</h2>
           <div className="border p-2">
-            <p className="italic">2026년의 MUSIC,,, is</p>
+            <p className="italic">{yearLabel ? `${yearLabel}년의` : "그해의"} MUSIC,,, is</p>
             <p className="text-center text-pink-500">{data?.answer10}</p>
             <p>"들어볼래요?"</p>
             {isMuted ? (
