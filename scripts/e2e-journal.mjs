@@ -6,6 +6,8 @@ const base = process.argv[2] || "http://localhost:3000";
 const scope = process.argv[3] || "chapter";
 const browser = await chromium.launch({ executablePath: chromePath() });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+// 실제 Firestore에 쓰지 않도록 제출 API는 늘 막아 둔다
+await page.route("**/api/submit", (route) => route.abort());
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const ok = (cond, msg) => {
@@ -27,6 +29,11 @@ await page.getByRole("button", { name: "화면을 눌러 시작하기" }).click(
 
 await ready();
 await page.getByLabel("답").fill("버텼다");
+await page.waitForTimeout(600); // 저장 대기(300ms)보다 넉넉히
+await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("button", { name: "화면을 눌러 시작하기" }).click();
+await ready();
+ok((await page.getByLabel("답").inputValue()) === "버텼다", "남기기 전에 새로고침해도 쓰던 답이 남음");
 await page.getByRole("button", { name: "남기기" }).click();
 await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "1", null, { timeout: 15000 });
 ok(true, "1번 남기기 → 2번 질문");

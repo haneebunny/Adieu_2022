@@ -1,5 +1,6 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 import type { InkWriter } from "../ink/inkWriter";
+import { createDraftSaver, DraftSaver } from "../draftSaver";
 import { markPassed, readAnswer, saveAnswer } from "../progress";
 import type { Question } from "../questions";
 import { evaporate, flyToSky } from "../sky/evaporate";
@@ -40,6 +41,31 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
   const fields = useRef<Array<{ current: InkFieldHandle | null }>>(values.map(() => ({ current: null })));
   const isList = question.kind.type === "list";
   const hasValue = values.some((v) => v.trim() !== "");
+  /* 쓰는 중인 답도 바로 저장한다(예전처럼). 남기기를 누르지 않고 넘어가거나 새로고침해도 답이 남는다 */
+  const draft = useRef<DraftSaver<string[]> | null>(null);
+  if (!draft.current) {
+    draft.current = createDraftSaver<string[]>((v) =>
+      attempt(() => saveAnswer(window.localStorage, question, question.kind.type === "list" ? v : v[0]), undefined)
+    );
+  }
+  const touched = useRef(false);
+  useEffect(() => {
+    if (touched.current) draft.current.schedule(values);
+  }, [values]);
+  useEffect(() => {
+    const d = draft.current;
+    const onHide = () => d.flush();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") d.flush();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      d.flush();
+    };
+  }, []);
   /* 넘기는 중에 화면을 떠나면 다음 질문으로 끌고 가지 않는다 */
   const mounted = useRef(true);
   useEffect(() => {
@@ -95,6 +121,7 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
     setBusy(true);
     writer.clear();
     writer.away();
+    draft.current.flush();
     attempt(() => markPassed(window.localStorage, question.key), undefined);
     await turnPage();
   };
@@ -106,6 +133,7 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
     writer.clear();
     writer.away();
     const store = window.localStorage;
+    draft.current.cancel();
     attempt(() => saveAnswer(store, question, isList ? values : values[0]), undefined);
     attempt(() => markPassed(store, question.key), undefined);
     const root = rootRef.current;
@@ -131,7 +159,10 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
     await turnPage();
   };
 
-  const setAt = (i: number, v: string) => setValues((prev) => prev.map((x, j) => (j === i ? v : x)));
+  const setAt = (i: number, v: string) => {
+    touched.current = true;
+    setValues((prev) => prev.map((x, j) => (j === i ? v : x)));
+  };
 
   return (
     <div
