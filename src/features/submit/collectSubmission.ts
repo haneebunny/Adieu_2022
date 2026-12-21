@@ -1,5 +1,5 @@
 import { answerKeys } from "../record/constants";
-import { DRAFT_KEY, KV, NAME_KEY, PREVIOUS_KEY } from "../record/storage";
+import { DRAFT_KEY, KV, NAME_KEY, OLDER_KEY, PREVIOUS_KEY } from "../record/storage";
 import type { Photos } from "../record/types";
 import { loadStoredPhotos, toPhotos } from "../photoUpload/photoStorage";
 
@@ -9,6 +9,7 @@ export type SubmissionPayload = {
   answers: Record<string, string>;
   photos: Photos | null;
   previousPublicId: string | null;
+  olderPublicId: string | null;
   secret: string;
 };
 
@@ -22,6 +23,7 @@ export function collectSubmission(storage: KV, secret: string): SubmissionPayloa
     answers,
     photos: toPhotos(loadStoredPhotos(storage)),
     previousPublicId: storage.getItem(PREVIOUS_KEY) || null,
+    olderPublicId: storage.getItem(OLDER_KEY) || null,
     secret,
   };
 }

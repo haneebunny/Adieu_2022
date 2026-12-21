@@ -25,12 +25,14 @@ describe("toRecord", () => {
       photos: { main: "https://m", more: ["https://1"] },
       songVideoId: "vid",
       previousPublicId: "old1234",
+      olderPublicId: "older24a",
       answer1: "한 마디",
     });
     expect(r.reflectionYear).toBe(2026);
     expect(r.photos).toEqual({ main: "https://m", more: ["https://1"] });
     expect(r.answers.answer1).toBe("한 마디");
     expect(r.previousPublicId).toBe("old1234");
+    expect(r.olderPublicId).toBe("older24a");
   });
   it("형식이 이상한 필드는 null", () => {
     const r = toRecord({ publicId: "x", name: "y", photos: "bad" });
@@ -38,5 +40,6 @@ describe("toRecord", () => {
     expect(r.photos).toBeNull();
     expect(r.songVideoId).toBeNull();
     expect(r.previousPublicId).toBeNull();
+    expect(r.olderPublicId).toBeNull();
   });
 });

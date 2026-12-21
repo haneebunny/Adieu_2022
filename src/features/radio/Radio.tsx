@@ -17,6 +17,8 @@ import type { Answers, ReflectionRecord } from "../record/types";
 type Props = {
   record: ReflectionRecord;
   past: Answers | null;
+  /** 2024(2년 전) 기록의 답 */
+  older?: Answers | null;
   /** 미리보기 전용(?bgm=blocked): 배경음이 막힌 상태를 억지로 만든다 */
   bgmDebug?: "blocked";
 };
@@ -56,9 +58,9 @@ function OnAir({ on }: { on: boolean }) {
   );
 }
 
-export default function Radio({ record, past, bgmDebug }: Props) {
+export default function Radio({ record, past, older = null, bgmDebug }: Props) {
   const reduced = useReducedMotion();
-  const segments = useMemo(() => buildRadioScript(record, past, record.publicId), [record, past]);
+  const segments = useMemo(() => buildRadioScript(record, past, older, record.publicId), [record, past, older]);
   // share Beat는 한 줄 방송에 넣지 않고, 끝난 뒤(done) 화면이 맡는다
   const allBeats = useMemo(() => toBeats(segments).filter((b) => b.segments[0].kind !== "share"), [segments]);
   const finalBeat = allBeats[allBeats.length - 1];
@@ -70,6 +72,14 @@ export default function Radio({ record, past, bgmDebug }: Props) {
   );
   const photos = useMemo(() => allPhotos(plan), [plan]);
   const songId = record.songVideoId || null;
+  const pastLinks = useMemo(
+    () =>
+      [
+        { year: 2025, id: record.previousPublicId },
+        { year: 2024, id: record.olderPublicId },
+      ].filter((p) => !!p.id),
+    [record.previousPublicId, record.olderPublicId]
+  );
 
   const [phase, setPhase] = useState<Phase>("pending");
   const [replayCorner, setReplayCorner] = useState<number | null>(null);
@@ -451,6 +461,22 @@ export default function Radio({ record, past, bgmDebug }: Props) {
               </button>
               <i className={styles.lastLight} aria-hidden />
             </div>
+            {pastLinks.length > 0 && (
+              <div className={styles.pastLinks}>
+                {pastLinks.map((p) => (
+                  // 예전 결과 화면은 같은 주소 틀(/river/ending_credit/[id])을 쓰므로 새로 불러오는 보통 링크로 연다
+                  // eslint-disable-next-line @next/next/no-html-link-for-pages
+                  <a
+                    key={p.year}
+                    href={`/river/ending_credit/${encodeURIComponent(p.id)}`}
+                    className={styles.again}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {p.year}년의 나 보기
+                  </a>
+                ))}
+              </div>
+            )}
             <Link href="/" className={styles.again} onClick={(e) => e.stopPropagation()}>
               나도 사연 보내기
             </Link>

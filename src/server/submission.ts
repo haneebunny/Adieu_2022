@@ -4,6 +4,7 @@ import { asList, asText, normalizeAnswers } from "../features/record/normalize";
 import type { Answers, Photos } from "../features/record/types";
 import { CLOUDINARY_URL_PREFIX } from "../features/photoUpload/cloudinary";
 import { MAX_MORE, MIN_MORE } from "../features/photoUpload/uploadQueue";
+import { isPublicId } from "./pastRecord";
 import { MAX_SECRET_LENGTH, MIN_SECRET_LENGTH, normalizeSecret, secretLength } from "./secret";
 
 export type CleanSubmission = {
@@ -12,6 +13,7 @@ export type CleanSubmission = {
   answers: Answers;
   photos: Photos;
   previousPublicId: string | null;
+  olderPublicId: string | null;
   secret: string;
 };
 
@@ -41,8 +43,8 @@ export function validateSubmission(body: unknown): Result {
   if (length < MIN_SECRET_LENGTH || length > MAX_SECRET_LENGTH) {
     return { ok: false, message: `비밀 단어는 ${MIN_SECRET_LENGTH}~${MAX_SECRET_LENGTH}자로 정해 주세요.` };
   }
-  const previousPublicId =
-    typeof b.previousPublicId === "string" && /^[a-z0-9]{4,32}$/i.test(b.previousPublicId) ? b.previousPublicId : null;
+  const previousPublicId = isPublicId(b.previousPublicId) ? b.previousPublicId : null;
+  const olderPublicId = isPublicId(b.olderPublicId) ? b.olderPublicId : null;
   return {
     ok: true,
     value: {
@@ -51,6 +53,7 @@ export function validateSubmission(body: unknown): Result {
       answers: normalizeAnswers(b.answers && typeof b.answers === "object" ? b.answers : {}),
       photos: { main: photos.main, more: photos.more },
       previousPublicId,
+      olderPublicId,
       secret,
     },
   };
@@ -70,7 +73,13 @@ export function idInput(s: CleanSubmission) {
 
 export function buildResponseDoc(
   s: CleanSubmission,
-  extra: { publicId: string; songVideoId: string | null; previousPublicId: string | null; createdAt: unknown }
+  extra: {
+    publicId: string;
+    songVideoId: string | null;
+    previousPublicId: string | null;
+    olderPublicId: string | null;
+    createdAt: unknown;
+  }
 ): Record<string, unknown> {
   return {
     publicId: extra.publicId,
@@ -81,6 +90,7 @@ export function buildResponseDoc(
     photos: s.photos,
     songVideoId: extra.songVideoId,
     previousPublicId: extra.previousPublicId,
+    olderPublicId: extra.olderPublicId,
     draftId: s.draftId,
     createdAt: extra.createdAt,
   };

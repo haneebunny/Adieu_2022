@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "../../src/server/firebaseAdmin";
 import { makeOpenAiComplete } from "../../src/server/openai";
-import { checkPastRecord, toCandidate } from "../../src/server/pastRecord";
+import { checkOlderRecord, checkPastRecord, toCandidate } from "../../src/server/pastRecord";
 import { createPublicId } from "../../src/server/publicId";
 import { getResponseByPublicId } from "../../src/server/responses";
 import { hashSecret } from "../../src/server/secret";
@@ -31,6 +31,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const found = await getResponseByPublicId(db, s.previousPublicId);
       if (found && checkPastRecord(s.name, toCandidate(found.data))) previousPublicId = s.previousPublicId;
     }
+    let olderPublicId: string | null = null;
+    if (s.olderPublicId) {
+      const found = await getResponseByPublicId(db, s.olderPublicId);
+      if (found && checkOlderRecord(s.name, found.data)) olderPublicId = s.olderPublicId;
+    }
 
     const publicId = await createPublicId(idInput(s), {
       complete: makeOpenAiComplete(process.env.OPENAI_API_KEY),
@@ -42,7 +47,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const batch = db.batch();
     batch.create(
       responseRef,
-      buildResponseDoc(s, { publicId, songVideoId, previousPublicId, createdAt: FieldValue.serverTimestamp() })
+      buildResponseDoc(s, {
+        publicId,
+        songVideoId,
+        previousPublicId,
+        olderPublicId,
+        createdAt: FieldValue.serverTimestamp(),
+      })
     );
     batch.create(db.collection("recordSecrets").doc(publicId), { ...secret, createdAt: FieldValue.serverTimestamp() });
     try {

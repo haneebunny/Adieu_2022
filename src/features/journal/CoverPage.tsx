@@ -1,32 +1,29 @@
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
 import { getOrCreateDraftId } from "../record/draft";
-import { NAME_KEY, PREVIOUS_KEY } from "../record/storage";
+import { NAME_KEY, OLDER_KEY, PREVIOUS_KEY } from "../record/storage";
 import JournalFrame from "./components/JournalFrame";
 import styles from "./components/journal.module.css";
+import { FoundPast, foundMessage, parseFound } from "./pastFound";
 import { resumeHref } from "./progress";
 
 type Past = "none" | "first" | "checking" | "found" | "failed";
-
-function formatDate(date: unknown): string {
-  const m = typeof date === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(date) : null;
-  return m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일에 쓴 ` : "";
-}
 
 export default function CoverPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [past, setPast] = useState<Past>("none");
-  const [foundDate, setFoundDate] = useState("");
   const reqRef = useRef(0);
-  const [linkedId, setLinkedId] = useState<string | null>(null);
+  const [linked, setLinked] = useState<FoundPast | null>(null);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     setName(localStorage.getItem(NAME_KEY) || "");
-    const prev = localStorage.getItem(PREVIOUS_KEY);
-    if (prev) {
-      setLinkedId(prev);
+    // 예전에 찾아 둔 기록이 있으면 그대로 이어 간다(날짜는 저장하지 않으므로 날짜 없는 문구가 된다)
+    const recent = localStorage.getItem(PREVIOUS_KEY);
+    const older = localStorage.getItem(OLDER_KEY);
+    if (recent || older) {
+      setLinked({ recent: recent || null, date: "", older: older || null });
       setPast("found");
     }
   }, []);
@@ -50,12 +47,12 @@ export default function CoverPage() {
       });
       const json = await res.json().catch(() => ({}));
       if (id !== reqRef.current) return;
-      if (res.ok && json.ok && json.publicId) {
-        setLinkedId(json.publicId);
-        setFoundDate(formatDate(json.date));
+      const found = res.ok && json.ok ? parseFound(json) : null;
+      if (found) {
+        setLinked(found);
         setPast("found");
       } else {
-        setLinkedId(null);
+        setLinked(null);
         setPast("failed");
         setMessage(
           res.status === 404
@@ -72,8 +69,11 @@ export default function CoverPage() {
 
   const start = () => {
     getOrCreateDraftId(localStorage);
-    if (past === "found" && linkedId) localStorage.setItem(PREVIOUS_KEY, linkedId);
+    const keep = past === "found" && linked ? linked : null;
+    if (keep && keep.recent) localStorage.setItem(PREVIOUS_KEY, keep.recent);
     else localStorage.removeItem(PREVIOUS_KEY);
+    if (keep && keep.older) localStorage.setItem(OLDER_KEY, keep.older);
+    else localStorage.removeItem(OLDER_KEY);
     router.push(resumeHref(localStorage));
   };
 
@@ -100,7 +100,7 @@ export default function CoverPage() {
             if (past === "found" || past === "failed" || past === "checking") {
               reqRef.current++;
               setPast("none");
-              setLinkedId(null);
+              setLinked(null);
             }
             setMessage("");
             localStorage.setItem(NAME_KEY, e.target.value);
@@ -115,14 +115,14 @@ export default function CoverPage() {
               <button type="button" className={`${styles.pill} ${past === "checking" || past === "found" || past === "failed" ? styles.pillOn : ""}`} disabled={checking} onClick={connect}>
                 했어요
               </button>
-              <button type="button" className={`${styles.pill} ${past === "first" ? styles.pillOn : ""}`} disabled={checking} onClick={() => { reqRef.current++; setPast("first"); setLinkedId(null); setMessage(""); }}>
+              <button type="button" className={`${styles.pill} ${past === "first" ? styles.pillOn : ""}`} disabled={checking} onClick={() => { reqRef.current++; setPast("first"); setLinked(null); setMessage(""); }}>
                 처음이에요
               </button>
             </div>
             {past === "checking" && <div className={styles.note}>작년 기록을 찾는 중…</div>}
             {past === "failed" && <div className={styles.note}>{message}</div>}
             {past === "none" && message && <div className={styles.note}>{message}</div>}
-            {past === "found" && <div className={styles.note}>{foundDate}작년 기록을 찾았어요 ✦</div>}
+            {past === "found" && linked && <div className={styles.note}>{foundMessage(linked)}</div>}
           </div>
         )}
 

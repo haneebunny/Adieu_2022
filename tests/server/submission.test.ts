@@ -8,6 +8,7 @@ const valid = () => ({
   answers: { answer1: "버텼다", answer3: '["제주",""]', answer10: "", answer11: ["윤슬밴드 - 여름 끝"], answer19: "떡볶이" },
   photos: { main: url("m"), more: ["1", "2", "3", "4", "5"].map(url) },
   previousPublicId: "old1234",
+  olderPublicId: "older24a",
   secret: " 고등어구이 ",
 });
 
@@ -34,6 +35,14 @@ describe("validateSubmission", () => {
     const r = validateSubmission({ ...valid(), previousPublicId: "../../x" });
     expect(r.ok && r.value.previousPublicId).toBeNull();
   });
+  it("olderPublicId는 형식이 맞으면 받고, 아니면 null", () => {
+    const ok = validateSubmission(valid());
+    expect(ok.ok && ok.value.olderPublicId).toBe("older24a");
+    const bad = validateSubmission({ ...valid(), olderPublicId: "../../x" });
+    expect(bad.ok && bad.value.olderPublicId).toBeNull();
+    const missing = validateSubmission({ ...valid(), olderPublicId: undefined });
+    expect(missing.ok && missing.value.olderPublicId).toBeNull();
+  });
 });
 
 describe("submission helpers", () => {
@@ -50,7 +59,13 @@ describe("submission helpers", () => {
   it("buildResponseDoc은 2026 필드를 채운다", () => {
     const r = validateSubmission(valid());
     if (!r.ok) throw new Error("invalid");
-    const doc = buildResponseDoc(r.value, { publicId: "pid12345", songVideoId: null, previousPublicId: null, createdAt: "TS" });
+    const doc = buildResponseDoc(r.value, {
+      publicId: "pid12345",
+      songVideoId: null,
+      previousPublicId: null,
+      olderPublicId: "older24a",
+      createdAt: "TS",
+    });
     expect(doc).toMatchObject({
       publicId: "pid12345",
       name: "지우",
@@ -58,6 +73,7 @@ describe("submission helpers", () => {
       questionSetVersion: "adieu-2025-v1",
       songVideoId: null,
       previousPublicId: null,
+      olderPublicId: "older24a",
       draftId: "draft-1234-abcd",
       createdAt: "TS",
       answer1: "버텼다",

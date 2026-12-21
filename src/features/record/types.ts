@@ -10,4 +10,6 @@ export type ReflectionRecord = {
   photos: Photos | null;
   songVideoId: string | null;
   previousPublicId: string | null;
+  /** 2024 기록(2년 전). 제출 때 서버가 이름과 year 2024를 확인했다 */
+  olderPublicId: string | null;
 };

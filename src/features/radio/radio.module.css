@@ -515,6 +515,16 @@
   box-shadow: 0 0 14px 6px rgba(255, 220, 130, 0.7), 0 0 34px 12px rgba(255, 190, 80, 0.25);
   animation: glow 2.6s ease-in-out infinite alternate;
 }
+.pastLinks {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+}
+.pastLinks .again {
+  margin-top: 0;
+}
 .again {
   margin-top: 26px;
   min-height: 44px;

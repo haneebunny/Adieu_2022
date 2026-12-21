@@ -23,6 +23,7 @@ describe("collectSubmission", () => {
       answer1: "버텼다",
       answer3: '["제주"]',
       previousPublicId: "old1234",
+      olderPublicId: "older24a",
       photoItems2026: JSON.stringify([
         { id: "m", slot: "main", url: "https://u/m" },
         { id: "a", slot: "more", url: "https://u/a" },
@@ -36,11 +37,13 @@ describe("collectSubmission", () => {
     expect(p.answers.answer23).toBe("");
     expect(p.photos).toEqual({ main: "https://u/m", more: ["https://u/a"] });
     expect(p.previousPublicId).toBe("old1234");
+    expect(p.olderPublicId).toBe("older24a");
     expect(p.secret).toBe("고등어");
   });
   it("작년 ID가 없으면 null, 사진이 없으면 null", () => {
     const p = collectSubmission(memory({ name: "a", draftId: "draft-1234-abcd" }), "abcd");
     expect(p.previousPublicId).toBeNull();
+    expect(p.olderPublicId).toBeNull();
     expect(p.photos).toBeNull();
   });
 });

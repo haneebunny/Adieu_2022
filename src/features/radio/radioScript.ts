@@ -1,6 +1,6 @@
 import { isSameAnswer, overlap } from "./compareAnswers";
 import { createRng } from "./rng";
-import { CORNERS, Ctx, pastComparisonLines, ScriptLine, TextLine } from "./scriptText";
+import { comparisonLines, CORNERS, Ctx, ScriptLine, TextLine } from "./scriptText";
 import { fill, Vars } from "./template";
 import { asList, asText } from "../record/normalize";
 import type { Answers, ReflectionRecord } from "../record/types";
@@ -10,17 +10,20 @@ export type Segment =
   | { corner: number; id: string; kind: "player"; title: string; videoId: string | null }
   | { corner: number; id: string; kind: "share" };
 
-function buildVars(record: ReflectionRecord, past: Answers | null): Vars {
+function buildVars(record: ReflectionRecord, past: Answers | null, older: Answers | null): Vars {
   const vars: Vars = { ...record.answers, name: record.name };
   if (past) {
     for (const key of Object.keys(past)) vars[`past.${key}`] = past[key];
     vars.overlap = overlap(asList(past.answer11), asList(record.answers.answer11));
   }
+  if (older) {
+    for (const key of Object.keys(older)) vars[`older.${key}`] = older[key];
+  }
   vars.hobby = asText(record.answers.answer22) || asText(record.answers.answer21);
   return vars;
 }
 
-function makeCtx(vars: Vars, hasPast: boolean): Ctx {
+function makeCtx(vars: Vars, hasPast: boolean, hasOlder: boolean): Ctx {
   const text = (k: string) => asText(vars[k]);
   const list = (k: string) => asList(vars[k]);
   return {
@@ -29,6 +32,7 @@ function makeCtx(vars: Vars, hasPast: boolean): Ctx {
     isEmpty: (k) => (Array.isArray(vars[k]) ? list(k).length === 0 : text(k) === ""),
     same: (a, b) => isSameAnswer(text(a), text(b)),
     hasPast,
+    hasOlder,
   };
 }
 
@@ -42,9 +46,15 @@ function pickText(line: TextLine, vars: Vars, rng: () => number): string | null 
   return line.fallback ? fill(line.fallback, vars) : null;
 }
 
-export function buildRadioScript(record: ReflectionRecord, past: Answers | null, seed: string): Segment[] {
-  const vars = buildVars(record, past);
-  const ctx = makeCtx(vars, past !== null);
+/** past: 2025(1년 전) 답, older: 2024(2년 전) 답. 없으면 null. */
+export function buildRadioScript(
+  record: ReflectionRecord,
+  past: Answers | null,
+  older: Answers | null,
+  seed: string
+): Segment[] {
+  const vars = buildVars(record, past, older);
+  const ctx = makeCtx(vars, past !== null, older !== null);
   const rng = createRng(seed);
 
   const render = (corner: number, line: ScriptLine): Segment[] => {
@@ -67,7 +77,7 @@ export function buildRadioScript(record: ReflectionRecord, past: Answers | null,
       return title ? [{ corner, id: line.id, kind: "player", title, videoId: record.songVideoId }] : [];
     }
     if (line.kind === "share") return [{ corner, id: line.id, kind: "share" }];
-    return pastComparisonLines(ctx).flatMap((l) => render(corner, l));
+    return comparisonLines(ctx).flatMap((l) => render(corner, l));
   };
 
   const out: Segment[] = [];
@@ -81,7 +91,7 @@ export function buildRadioScript(record: ReflectionRecord, past: Answers | null,
       continue;
     }
     if (corner.lines.some((l) => l.kind === "compare")) {
-      const compared = pastComparisonLines(ctx).flatMap((l) => render(corner.id, l));
+      const compared = comparisonLines(ctx).flatMap((l) => render(corner.id, l));
       if (compared.length === 0) continue;
     }
     for (const line of corner.lines) out.push(...render(corner.id, line));

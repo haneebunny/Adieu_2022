@@ -50,5 +50,6 @@ export function toRecord(raw: Record<string, unknown>): ReflectionRecord {
     photos: asPhotos(raw.photos),
     songVideoId: stringOrNull(raw.songVideoId),
     previousPublicId: stringOrNull(raw.previousPublicId),
+    olderPublicId: stringOrNull(raw.olderPublicId),
   };
 }

@@ -5,7 +5,10 @@ export type Ctx = {
   list(key: string): string[];
   isEmpty(key: string): boolean;
   same(a: string, b: string): boolean;
+  /** 2025 기록(1년 전)이 있다 */
   hasPast: boolean;
+  /** 2024 기록(2년 전)이 있다 */
+  hasOlder: boolean;
 };
 
 export type TextLine = {
@@ -312,17 +315,49 @@ export const CORNERS: Corner[] = [
   },
   {
     id: 8,
-    when: (c) => c.hasPast,
+    when: (c) => c.hasPast || c.hasOlder,
     lines: [
-      t("8-1", [
-        "자료실에서 테이프를 하나 찾았습니다. 작년 이맘때 {name} 님이 남긴 기록이에요.",
-        "이번엔 시간을 일 년만 돌려 보겠습니다. 2025년의 {name} 님, 나와 주세요.",
-      ]),
+      t(
+        "8-1",
+        [
+          "자료실에서 테이프를 하나 찾았습니다. 작년 이맘때 {name} 님이 남긴 기록이에요.",
+          "이번엔 시간을 일 년만 돌려 보겠습니다. 2025년의 {name} 님, 나와 주세요.",
+        ],
+        { when: (c) => c.hasPast }
+      ),
+      t(
+        "8-1-older",
+        [
+          "이번엔 시간을 이 년만 돌려 보겠습니다. 2024년의 {name} 님, 나와 주세요.",
+          "자료실 맨 안쪽 칸에서 테이프를 하나 찾았습니다. 2024년 겨울, {name} 님이 남긴 기록이에요.",
+        ],
+        { when: (c) => !c.hasPast }
+      ),
       { kind: "compare", id: "8-2" },
-      t("8-3", [
-        "일 년 전의 {name} 님, 출연 감사합니다. 내년에 또 모실게요.",
-        "테이프는 다시 자료실에 넣어 두겠습니다. 내년에는 올해 것이 그 옆에 놓이겠죠.",
-      ]),
+      t(
+        "8-3",
+        [
+          "일 년 전의 {name} 님, 출연 감사합니다. 내년에 또 모실게요.",
+          "테이프는 다시 자료실에 넣어 두겠습니다. 내년에는 올해 것이 그 옆에 놓이겠죠.",
+        ],
+        { when: (c) => !c.hasOlder }
+      ),
+      t(
+        "8-3-both",
+        [
+          "일 년 전, 이 년 전의 {name} 님, 두 분 모두 출연 감사합니다. 내년엔 한 분 더 모실게요.",
+          "테이프 두 개는 나란히 자료실에 넣어 두겠습니다. 내년에는 올해 것이 그 옆에 놓이겠죠.",
+        ],
+        { when: (c) => c.hasPast && c.hasOlder }
+      ),
+      t(
+        "8-3-older",
+        [
+          "이 년 전의 {name} 님, 오랜만의 출연 감사합니다. 내년에 또 모실게요.",
+          "테이프는 다시 자료실에 넣어 두겠습니다. 내년에는 올해 것이 그 옆에 놓이겠죠.",
+        ],
+        { when: (c) => !c.hasPast && c.hasOlder }
+      ),
     ],
   },
   {
@@ -362,7 +397,7 @@ export const CORNERS: Corner[] = [
           "지금 읽어 드린 예보가 맞았는지는 내년 이맘때 확인하겠습니다. 그때 다시 들려주세요.",
           "내년 「1년 전 오늘」에는 오늘 이 방송이 나갑니다. 그때 같이 들어요.",
         ],
-        { when: (c) => c.hasPast }
+        { when: (c) => c.hasPast || c.hasOlder }
       ),
       t(
         "9-7",
@@ -370,12 +405,28 @@ export const CORNERS: Corner[] = [
           "올해도 사연 보내 주셔서 고맙습니다. 두 번째로 받는 사연이라 더 반가웠어요.",
           "작년에 이어 올해도 와 주셨네요. 단골 청취자 자리, 비워 두겠습니다.",
         ],
-        { when: (c) => c.hasPast }
+        { when: (c) => c.hasPast && !c.hasOlder }
+      ),
+      t(
+        "9-7-three",
+        [
+          "2024년, 2025년, 그리고 올해까지. 세 번째 사연이에요. 이쯤 되면 고정 출연이십니다.",
+          "삼 년째 사연을 보내 주셨네요. 단골 청취자 자리에 이름표 붙여 두겠습니다.",
+        ],
+        { when: (c) => c.hasPast && c.hasOlder }
+      ),
+      t(
+        "9-7-older",
+        [
+          "2024년에 이어 올해도 사연 보내 주셨네요. 오랜만이라 더 반가웠어요.",
+          "이 년 만에 다시 와 주셨네요. 자리는 그대로 비워 뒀습니다.",
+        ],
+        { when: (c) => !c.hasPast && c.hasOlder }
       ),
       t(
         "9-6-first",
         ["오늘이 {name} 님의 첫 방송이었습니다. 이 기록은 자료실에 잘 넣어 둘게요.", "첫 사연 잘 받았습니다. 처음인데 꽤 잘하시던데요."],
-        { when: (c) => !c.hasPast }
+        { when: (c) => !c.hasPast && !c.hasOlder }
       ),
       t(
         "9-7-first",
@@ -383,12 +434,12 @@ export const CORNERS: Corner[] = [
           "내년 이맘때 다시 오시면 「1년 전 오늘」 코너에서 오늘의 {name} 님을 틀어 드리겠습니다.",
           "내년에 다시 오시면 코너가 하나 더 열립니다. 오늘 한 말을 일 년 뒤의 {name} 님이 듣게 될 거예요.",
         ],
-        { when: (c) => !c.hasPast }
+        { when: (c) => !c.hasPast && !c.hasOlder }
       ),
       t(
         "9-7-first-b",
         ["방금 읽은 예보가 맞았는지도 그때 같이 확인하죠.", "내년 계획은 지켜도 좋고 안 지켜도 좋습니다. 어느 쪽이든 들려만 주세요."],
-        { when: (c) => !c.hasPast }
+        { when: (c) => !c.hasPast && !c.hasOlder }
       ),
       t("9-8", [
         "지금까지 Adieu FM이었습니다. {name} 님, 2026년 수고 많으셨습니다.",
@@ -510,4 +561,51 @@ export function pastComparisonLines(c: Ctx): TextLine[] {
   }
 
   return lines;
+}
+
+/** 「1년 전 오늘」의 "2년 전" 줄. 2024 기록은 2025와 문항 체계가 같다(answer1 한 마디, answer14 내년 첫 곡, answer19 소울푸드). */
+export function olderComparisonLines(c: Ctx): TextLine[] {
+  if (!c.hasOlder) return [];
+  const lines: TextLine[] = [];
+
+  if (!c.isEmpty("older.answer1")) {
+    if (c.same("older.answer1", "answer1"))
+      lines.push(t("8-old-word-same", ['2년 전에도 한 마디는 "{answer1}". 두 해를 돌아 같은 제목으로 오셨네요. 이건 거의 가훈입니다.']));
+    else
+      lines.push(
+        t("8-old-word", [
+          '2년 전 {name} 님의 한 마디는 "{older.answer1}". 지금 들으니 어떠세요?',
+          '2024년의 한 마디는 "{older.answer1}". 그때의 {name} 님은 이렇게 한 해를 묶으셨어요.',
+        ])
+      );
+  }
+
+  if (!c.isEmpty("older.answer14")) {
+    const reserved = c.text("older.answer14");
+    if (c.same("older.answer14", "answer10") || c.list("answer11").some((song) => isSameAnswer(reserved, song)))
+      lines.push(
+        t("8-old-song-still", ['2년 전에 첫 곡으로 예약해 둔 "{older.answer14}". 올해 노래 목록에도 아직 있네요. 오래 가는 노래입니다.'])
+      );
+    else
+      lines.push(
+        t("8-old-song", [
+          '2년 전 {name} 님이 새해 첫 곡으로 예약해 둔 노래, "{older.answer14}". 이 곡, 아직 플레이리스트에 있나요?',
+          '2024년 겨울에 찜해 둔 새해 첫 곡은 "{older.answer14}". 오랜만에 한 번 틀어 보셔도 좋겠어요.',
+        ])
+      );
+  }
+
+  if (!c.isEmpty("older.answer19")) {
+    if (c.same("older.answer19", "answer19"))
+      lines.push(t("8-old-food-same", ['2년 전 소울푸드도 "{answer19}". 이 정도면 평생 계약입니다.']));
+    else
+      lines.push(t("8-old-food", ['2년 전 소울푸드는 "{older.answer19}". 요즘도 가끔 생각나시죠?']));
+  }
+
+  return lines;
+}
+
+/** 8코너 비교 줄 전체: 2025 비교 뒤에 2년 전 줄을 붙인다. */
+export function comparisonLines(c: Ctx): TextLine[] {
+  return (c.hasPast ? pastComparisonLines(c) : []).concat(olderComparisonLines(c));
 }

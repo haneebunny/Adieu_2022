@@ -38,6 +38,17 @@ export const SAMPLE_PAST_RAW: Record<string, unknown> = {
   answer23: "도자기",
 };
 
+/** 2024 형식(2025와 같은 문항 체계). 미리보기 ?older=1과 테스트에 쓴다. */
+export const SAMPLE_OLDER_RAW: Record<string, unknown> = {
+  answer1: "걸었다",
+  answer11: '["구름섬 - 첫눈","오래된 노래"]',
+  answer14: "윤슬밴드 - 여름 끝",
+  answer16: "겨울 바다",
+  answer18: "겨울 기차",
+  answer19: "김밥",
+  answer23: "러닝",
+};
+
 export function sampleRecord(overrides: Partial<ReflectionRecord> = {}): ReflectionRecord {
   return {
     publicId: "sunnyotter1234",
@@ -50,6 +61,7 @@ export function sampleRecord(overrides: Partial<ReflectionRecord> = {}): Reflect
     },
     songVideoId: "dQw4w9WgXcQ",
     previousPublicId: null,
+    olderPublicId: null,
     ...overrides,
   };
 }
