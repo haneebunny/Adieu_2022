@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getOrCreateDraftId } from "../record/draft";
+import { NAME_KEY } from "../record/storage";
 import { collectSubmission } from "../submit/collectSubmission";
 import ChapterCover from "./components/ChapterCover";
 import InkField from "./components/InkField";
@@ -11,6 +12,16 @@ import { useInkWriter, useReducedMotion } from "./ink/hooks";
 import { chapterLabel, CLOSING_CHAPTER } from "./questions";
 
 const MIN_SECRET = 4;
+const NAME_MISSING = "이름이 비어 있어요. 첫 화면에서 이름을 적어 주세요.";
+const NAME_REJECTED = "이름을 확인해 주세요.";
+
+function storedName(): string {
+  try {
+    return (localStorage.getItem(NAME_KEY) || "").trim();
+  } catch {
+    return "";
+  }
+}
 
 export default function SealPage() {
   const router = useRouter();
@@ -23,6 +34,7 @@ export default function SealPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [needPhotos, setNeedPhotos] = useState(false);
+  const [needName, setNeedName] = useState(false);
   const [publicId, setPublicId] = useState<string | null>(null);
   const [existing, setExisting] = useState(false);
   const endCover = useCallback(() => setPhase("sheet"), []);
@@ -46,9 +58,16 @@ export default function SealPage() {
 
   const seal = async () => {
     if (!secretOk || sending) return;
-    setSending(true);
-    setError("");
     setNeedPhotos(false);
+    /* 이름이 없으면 서버까지 보내지 않고 첫 화면으로 안내한다 */
+    if (!storedName()) {
+      setNeedName(true);
+      setError(NAME_MISSING);
+      return;
+    }
+    setNeedName(false);
+    setError("");
+    setSending(true);
     try {
       getOrCreateDraftId(localStorage);
       const payload = collectSubmission(localStorage, secret);
@@ -66,6 +85,7 @@ export default function SealPage() {
       else {
         setError(json.message || "저장 중 문제가 생겼어요. 다시 보내 주세요.");
         if (res.status === 400 && /사진/.test(json.message || "")) setNeedPhotos(true);
+        if (json.message === NAME_REJECTED) setNeedName(true);
       }
     } catch {
       setError("네트워크가 불안정해요. 다시 보내 주세요.");
@@ -93,6 +113,11 @@ export default function SealPage() {
               {needPhotos && (
                 <Link href="/river/6" style={{ textDecoration: "underline" }}>
                   사진 단계로 돌아가기
+                </Link>
+              )}
+              {needName && (
+                <Link href="/river" style={{ textDecoration: "underline" }}>
+                  첫 화면으로 돌아가기
                 </Link>
               )}
             </div>
