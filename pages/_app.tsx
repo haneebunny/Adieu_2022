@@ -3,6 +3,7 @@ import "../styles/journal.css";
 import type { AppProps } from "next/app";
 
 import ProgressLayout from "../src/components/common/layout/Layout";
+import SiteMeta, { META } from "../src/features/meta/SiteMeta";
 
 declare global {
   // Kakao 함수를 전역에서 사용할 수 있도록 선언
@@ -21,6 +22,7 @@ export default function App({ Component, pageProps }: AppProps) {
 
   return (
     <>
+      <SiteMeta {...META.site} />
       <ProgressLayout totalSteps={totalSteps}>
         <Component {...pageProps} />
       </ProgressLayout>
