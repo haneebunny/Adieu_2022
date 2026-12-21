@@ -215,14 +215,17 @@ export default function QuestionSheet({ question, label, writer, reduced, rootRe
         )}
       </div>
       <div className={styles.actions}>
-        {onBack && (
-          <button type="button" className={styles.skip} onClick={back} disabled={busy}>
-            ← 이전
+        {/* 이전·넘어가기는 왼쪽에 함께, 남기기는 오른쪽 */}
+        <div style={{ display: "flex", gap: 4 }}>
+          {onBack && (
+            <button type="button" className={styles.skip} onClick={back} disabled={busy}>
+              ← 이전
+            </button>
+          )}
+          <button type="button" className={styles.skip} onClick={skip} disabled={busy}>
+            넘어가기
           </button>
-        )}
-        <button type="button" className={styles.skip} onClick={skip} disabled={busy}>
-          넘어가기
-        </button>
+        </div>
         <button type="button" className={styles.leave} onClick={leave} disabled={busy || !hasValue}>
           남기기
         </button>
