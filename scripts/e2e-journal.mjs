@@ -14,9 +14,15 @@ const ok = (cond, msg) => {
 };
 const ready = () => page.waitForSelector("[data-question-ready='true']", { timeout: 20000 });
 
-await page.goto(base + "/river/1", { waitUntil: "networkidle" });
+await page.goto(base + "/river", { waitUntil: "networkidle" });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: "networkidle" });
+await page.getByLabel("이름").fill("테스트");
+await page.getByRole("button", { name: "처음이에요", exact: true }).click();
+await page.getByRole("button", { name: "펜을 들다" }).click();
+await page.waitForURL("**/river/1");
+ok(true, "첫 화면 → 1장");
+ok((await page.evaluate(() => !!localStorage.getItem("draftId"))), "draftId 생성");
 await page.getByRole("button", { name: "화면을 눌러 시작하기" }).click();
 
 await ready();

@@ -1,5 +1,5 @@
-import Question from "../../src/components/unit/question/Question";
+import CoverPage from "../../src/features/journal/CoverPage";
 
-export default function QuestionPage() {
-  return <Question />;
+export default function RiverCoverPage() {
+  return <CoverPage />;
 }
