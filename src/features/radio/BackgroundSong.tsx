@@ -15,6 +15,8 @@ type RawPlayer = {
 export type SongHandle = {
   /** 소리를 끄거나(true) 켜고 다시 재생한다(false). 클릭 처리 안에서 바로 부른다. */
   setMuted(muted: boolean): void;
+  /** 막혀 있으면 소리를 켜고 다시 재생해 본다. 탭 처리 안에서 바로 부른다. 되면 onPlaying, 안 되면 그대로 막힘. */
+  retry(): void;
 };
 
 type Props = {
@@ -117,6 +119,31 @@ const BackgroundSong = forwardRef<SongHandle, Props>(function BackgroundSong(
       } catch {
         // 플레이어가 사라지는 중
       }
+    },
+    retry() {
+      const p = playerRef.current;
+      if (!p || wantMutedRef.current || !blockedRef.current) return;
+      try {
+        p.unMute();
+        p.playVideo();
+      } catch {
+        return;
+      }
+      window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => {
+        if (wantMutedRef.current) return;
+        try {
+          if (p.getPlayerState() === PLAYING && !p.isMuted()) {
+            blockedRef.current = false;
+            cbRef.current.onPlaying();
+          } else {
+            blockedRef.current = false;
+            markBlocked(); // 다시 소리 없이 흐르게 두고 칩을 남긴다
+          }
+        } catch {
+          // 플레이어가 사라지는 중
+        }
+      }, 600);
     },
   }));
 

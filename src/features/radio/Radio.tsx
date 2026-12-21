@@ -175,6 +175,8 @@ export default function Radio({ record, past, bgmDebug }: Props) {
 
   const advance = () => {
     if (phase !== "live" || !current) return;
+    // 소리가 막혀 있으면 이 탭(사용자 동작) 안에서 다시 켜 본다. 직접 끈 경우(muted)는 건드리지 않는다.
+    if (blocked && !muted && songRef.current) songRef.current.retry();
     // 끝인사는 하늘로 날리지 않는다. 그 빛은 공유 버튼 옆에 남는 마지막 빛이 된다.
     if (current !== finalBeat) launchLights(idx);
     setTaps((t) => t + 1);
