@@ -31,9 +31,12 @@
 
 .cover { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 90px); text-align: center; z-index: 12; opacity: 0; transform: translateY(10px); transition: opacity 1s, transform 1.2s; pointer-events: none; }
 .coverOn { opacity: 1; transform: none; }
-.coverNo { font-size: 12px; letter-spacing: 0.4em; color: rgba(255, 240, 210, 0.85); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+/* 그림이 복잡해도 표지 글자가 읽히게 아래쪽만 어둡게 깐다(움직이지 않는 층, opacity만 바뀐다) */
+.coverFade { position: absolute; inset: 0; z-index: 11; background: linear-gradient(to top, rgba(7, 6, 5, 0.75), transparent 55%); opacity: 0; transition: opacity 1s; pointer-events: none; }
+.coverFadeOn { opacity: 1; }
+.coverNo { font-size: 12px; letter-spacing: 0.4em; color: rgba(255, 240, 210, 0.85); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85); }
 .coverTitle { font-family: "Nanum Myeongjo", serif; font-weight: 800; font-size: 34px; color: #fff3da; margin-top: 8px; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85); }
-.coverTap { font-size: 11px; color: rgba(255, 240, 210, 0.65); margin-top: 16px; }
+.coverTap { font-size: 11px; color: rgba(255, 240, 210, 0.65); margin-top: 16px; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85); }
 .tapLayer { position: absolute; inset: 0; z-index: 13; background: transparent; border: 0; width: 100%; }
 
 .center { position: absolute; left: 0; right: 0; top: 18vh; padding: 0 28px; text-align: center; z-index: 10; color: #f3e6c8; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
@@ -55,6 +58,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sheet, .cover { transition: opacity 0.3s; transform: none; }
+  .coverFade { transition: opacity 0.3s; }
   .sheetOut { transform: none; }
   .bg { transition: none; }
   .shade { transition: opacity 0.3s ease; }

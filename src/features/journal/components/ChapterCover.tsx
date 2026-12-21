@@ -17,6 +17,7 @@ export default function ChapterCover({ info, onDone }: Props) {
   }, [onDone]);
   return (
     <>
+      <div className={`${styles.coverFade} ${on ? styles.coverFadeOn : ""}`} aria-hidden />
       <div className={`${styles.cover} ${on ? styles.coverOn : ""}`}>
         <div className={styles.coverNo}>{info.english}</div>
         <div className={styles.coverTitle}>{chapterLabel(info)}</div>
