@@ -1,0 +1,191 @@
+import { QUESTIONS } from "../features/journal/questions";
+import { CORNER_TITLES } from "../features/radio/scriptText";
+import { asList, asText } from "../features/record/normalize";
+import { RadioAi, sanitizeRadioAi } from "../features/record/radioAi";
+import type { Answers } from "../features/record/types";
+
+export type { RadioAi } from "../features/record/radioAi";
+
+/** 비밀 단어, 사진, 아이디는 받지 않는다. 이 네 가지만 프롬프트에 들어간다. */
+export type RadioAiInput = { name: string; answers: Answers; past: Answers | null; older: Answers | null };
+export type RadioAiPrompt = { system: string; user: string };
+export type RadioAiComplete = (p: RadioAiPrompt & { signal?: AbortSignal }) => Promise<string>;
+
+/** 2026 질문(questions.ts)의 짧은 뜻. 없는 키는 질문 문장을 그대로 쓴다. */
+const LABELS: Record<string, string> = {
+  answer1: "2026년을 한 마디로",
+  answer2: "행운이라고 느낀 순간",
+  answer3: "올해 최고의 순간 TOP 3",
+  answer4: "가장 자주 연락한 사람",
+  answer5: "가장 큰 영향을 준 사람",
+  answer6: "올해 새로 친해진 사람",
+  answer7: "생각지도 못한 관심을 준 사람",
+  answer8: "연락하고 싶었지만 못 한 사람",
+  answer9: "고마운 사람들",
+  answer10: "올해 가장 많이 들은 노래",
+  answer11: "올해의 노래 TOP 3",
+  answer12: "올해 가장 좋았던 영상",
+  answer13: "가장 큰 영향을 준 영상",
+  answer14: "2027년에 들을 첫 곡",
+  answer15: "올해의 책",
+  answer16: "내년에 읽을 책",
+  answer17: "올해의 영화",
+  answer18: "내년에 보고 싶은 영화",
+  answer19: "올해의 소울푸드",
+  answer20: "올해 들은 좋은 말",
+  answer21: "올해의 취미",
+  answer22: "올해 새로 시작한 취미",
+  answer23: "내년에 재미로 해 볼 도전",
+};
+
+/** 2025·2024 기록(옛 문항 체계)에서 뜻을 아는 키만 보낸다. pastComparisonLines가 쓰는 뜻과 같다. */
+const PAST_LABELS: Record<string, string> = {
+  answer1: "그해를 한 마디로",
+  answer11: "그해의 노래 목록",
+  answer14: "다음 해 첫 곡으로 예약한 노래",
+  answer16: "다음 해에 읽겠다던 책",
+  answer18: "다음 해에 보고 싶다던 영화",
+  answer19: "그해의 소울푸드",
+  answer23: "다음 해에 해 보겠다던 도전",
+};
+
+/** 라디오 코너와 그 코너가 다루는 2026 답. 8은 지난 기록 비교다. */
+const CORNER_KEYS: Array<[number, string[]]> = [
+  [1, ["answer1"]],
+  [2, ["answer2", "answer3"]],
+  [3, ["answer4", "answer5", "answer6", "answer7", "answer8", "answer9"]],
+  [4, ["answer10", "answer11"]],
+  [5, ["answer12", "answer13", "answer15", "answer17"]],
+  [6, ["answer19", "answer21", "answer22"]],
+  [7, ["answer20"]],
+  [8, []],
+  [9, ["answer14", "answer16", "answer18", "answer23"]],
+];
+
+const labelOf = (key: string) => {
+  if (LABELS[key]) return LABELS[key];
+  const q = QUESTIONS.find((x) => x.key === key);
+  return q ? q.prompt : key;
+};
+
+/** 링크는 빼고(사진·영상 주소가 섞여 들어가지 않게) 한 답을 한 줄로 만든다. */
+function answerText(v: string | string[] | undefined): string {
+  const list = Array.isArray(v) ? asList(v) : [asText(v)];
+  return list
+    .map((x) => x.replace(/https?:\/\/\S+/gi, "(링크)").replace(/\s+/g, " ").trim())
+    .filter((x) => x !== "" && x !== "(링크)")
+    .map((x) => `"${x}"`)
+    .join(", ");
+}
+
+function answerLines(answers: Answers | null, labels: Record<string, string>, keys: string[]): string[] {
+  if (!answers) return [];
+  return keys
+    .map((k) => {
+      const text = answerText(answers[k]);
+      return text ? `- ${labels[k] || labelOf(k)}: ${text}` : "";
+    })
+    .filter(Boolean);
+}
+
+const SYSTEM = `당신은 연말 특집 라디오 "Adieu FM"의 DJ입니다. 한 사람(청취자)이 보낸 한 해의 기록으로 방송이 나가고, 당신은 코너마다 끝에 붙일 짧은 한마디와 편지를 씁니다.
+
+말투:
+- 한국어 존댓말. 따뜻하고 살짝 장난스러운 심야 라디오 DJ.
+- 이런 결입니다: "행운이 주소를 제대로 찾아갔네요." / "몇 번 들으셨는지는 묻지 않겠습니다." / "매운 맛으로 버티고 손으로 빚으며 마음을 다독인 한 해 같기도 해요."
+- 청취자는 "{이름} 님"이라고 부릅니다(매 줄마다 부르지는 않습니다).
+- 청취자의 답을 인용할 때는 언제나 곧은 큰따옴표 "…"로 감쌉니다(JSON 안에서는 \\"로 이스케이프). 둥근 따옴표 “ ”는 쓰지 않습니다.
+
+규칙:
+- 답에 적힌 것만 씁니다. 답에 없는 사실, 사람, 장소, 감정을 지어내지 않습니다.
+- 대본이 답을 이미 하나씩 읽어 줬습니다. 답을 다시 나열하지 말고, 한두 개만 집어 그 사이를 잇거나 DJ다운 감상을 붙입니다.
+- 한 줄(문자열 하나)은 1~2문장, 120자 이하. 짧을수록 좋습니다.
+- 이모지, 해시태그, 줄바꿈 문자를 쓰지 않습니다.
+- JSON 객체 하나만 출력합니다. 다른 말은 쓰지 않습니다.
+
+출력 모양:
+{"corners":{"1":"...","2":"..."},"letter":["...","..."],"flow":["..."]}
+- corners: 요청한 코너 번호 키마다 그 코너 주제에 맞춘 한마디 하나. 요청하지 않은 번호는 넣지 않고, 번호를 당기거나 바꾸지 않습니다.
+- letter: 「DJ의 편지」. 방송 끝에 DJ가 청취자에게 읽어 주는 짧은 편지 4~6줄. 한 해 전체를 다정하게 묶습니다.
+- flow: 「3년의 흐름」. 지난 기록이 있을 때만 2~4줄로 2024·2025·2026이 어떻게 이어졌는지 씁니다. 지난 기록이 없으면 빈 배열 [].`;
+
+export function buildRadioAiPrompt(input: RadioAiInput): RadioAiPrompt {
+  const { name, answers, past, older } = input;
+  const hasHistory = !!past || !!older;
+  const wanted: number[] = [];
+  const corners = CORNER_KEYS.map(([id, keys]) => {
+    const title = `"${id}" 「${CORNER_TITLES[id]}」`;
+    if (id === 8) {
+      if (!hasHistory) return `${title} 지난 기록이 없어 이 코너는 방송하지 않아요. 쓰지 마세요.`;
+      wanted.push(id);
+      return `${title} 아래 지난 기록과 올해 답을 나란히 놓고 달라진 것이나 그대로인 것 하나에 반응`;
+    }
+    const lines = answerLines(answers, LABELS, keys);
+    if (lines.length === 0) return `${title} 답이 없어요. 쓰지 마세요.`;
+    wanted.push(id);
+    const note = id === 4 ? " (신청곡을 트는 코너)" : id === 9 ? " (2027년 예보 코너, 내년 계획)" : "";
+    return [`${title}${note}`, ...lines].join("\n");
+  });
+
+  const sections = [`청취자 이름: ${name}`, "", "[2026년 답, 코너별]", ...corners];
+  const pastLines = answerLines(past, PAST_LABELS, Object.keys(PAST_LABELS));
+  const olderLines = answerLines(older, PAST_LABELS, Object.keys(PAST_LABELS));
+  if (pastLines.length) sections.push("", "[2025년 기록(1년 전)]", ...pastLines);
+  if (olderLines.length) sections.push("", "[2024년 기록(2년 전)]", ...olderLines);
+  sections.push(
+    "",
+    `corners에 쓸 키: ${wanted.map((n) => `"${n}"`).join(", ")} (이 키만, 하나도 빠짐없이)`,
+    hasHistory
+      ? "flow는 위 지난 기록과 2026년 답을 이어서 2~4줄로 써 주세요."
+      : "지난 기록이 없으니 flow는 빈 배열 []로 두세요.",
+    "JSON만 출력하세요."
+  );
+  return { system: SYSTEM, user: sections.join("\n") };
+}
+
+/** 모델 출력(JSON 문자열)을 검사한다. 틀린 JSON이거나 쓸 것이 없으면 null. */
+export function parseRadioAi(raw: string): RadioAi | null {
+  if (typeof raw !== "string") return null;
+  const text = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  try {
+    return sanitizeRadioAi(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+export const RADIO_AI_TIMEOUT_MS = 12000;
+
+/** 한 번 부르고, 시간이 넘거나 실패하면 null. 절대 throw하지 않는다. */
+export async function generateRadioAi(
+  input: RadioAiInput,
+  complete: RadioAiComplete,
+  timeoutMs: number = RADIO_AI_TIMEOUT_MS
+): Promise<RadioAi | null> {
+  const controller = typeof AbortController === "undefined" ? null : new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const prompt = buildRadioAiPrompt(input);
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        if (controller) controller.abort();
+        resolve(null);
+      }, timeoutMs);
+    });
+    const call = Promise.resolve()
+      .then(() => complete({ ...prompt, signal: controller ? controller.signal : undefined }))
+      .then(parseRadioAi)
+      .catch((): null => null);
+    const result = await Promise.race([call, timeout]);
+    if (!result) return null;
+    if (!input.past && !input.older) {
+      if (Object.keys(result.corners).length === 0 && result.letter.length === 0) return null;
+      return { ...result, flow: [] };
+    }
+    return result;
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

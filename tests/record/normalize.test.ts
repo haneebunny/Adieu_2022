@@ -44,5 +44,15 @@ describe("toRecord", () => {
     expect(r.songVideoId).toBeNull();
     expect(r.previousPublicId).toBeNull();
     expect(r.olderPublicId).toBeNull();
+    expect(r.radioAi).toBeNull();
+  });
+  it("radioAi는 읽을 때도 검사한다", () => {
+    const r = toRecord({
+      publicId: "x",
+      radioAi: { corners: { "1": " 한마디 ", "11": "버림", "2": 3 }, letter: ["편지", 1], flow: "x", secret: "s" },
+    });
+    expect(r.radioAi).toEqual({ corners: { "1": "한마디" }, letter: ["편지"], flow: [] });
+    expect(toRecord({ publicId: "x", radioAi: "문자열" }).radioAi).toBeNull();
+    expect(toRecord({ publicId: "x", radioAi: { corners: {}, letter: [], flow: [] } }).radioAi).toBeNull();
   });
 });

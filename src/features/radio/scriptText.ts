@@ -50,6 +50,8 @@ export const CORNER_TITLES: Record<number, string> = {
   7: "도착한 문자",
   8: "1년 전 오늘",
   9: "2027 예보",
+  /** AI가 쓴 편지. 대본에는 없고, radioAi가 있으면 9코너 앞에 끼운다 */
+  10: "DJ의 편지",
 };
 
 export const CORNERS: Corner[] = [

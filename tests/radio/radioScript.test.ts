@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildRadioScript, Segment } from "../../src/features/radio/radioScript";
 import { normalizeAnswers } from "../../src/features/record/normalize";
-import { sampleRecord, SAMPLE_OLDER_RAW, SAMPLE_PAST_RAW } from "../../src/features/radio/sampleRecord";
+import { sampleRecord, SAMPLE_OLDER_RAW, SAMPLE_PAST_RAW, SAMPLE_RADIO_AI } from "../../src/features/radio/sampleRecord";
+import { cornersOf, toBeats } from "../../src/features/radio/broadcast";
+import { CORNER_TITLES } from "../../src/features/radio/scriptText";
 
 const ids = (s: Segment[]) => s.map((x) => x.id);
 const texts = (s: Segment[]) => s.filter((x) => x.kind === "line").map((x) => (x as { text: string }).text).join("\n");
@@ -169,5 +171,88 @@ describe("buildRadioScript", () => {
       const s = buildRadioScript(sampleRecord({ olderPublicId: "older2024" }), null, normalizeAnswers({}), "seed");
       expect(corner8(s)).toEqual([]);
     });
+  });
+});
+
+describe("AI 줄 끼우기", () => {
+  const past = () => normalizeAnswers(SAMPLE_PAST_RAW);
+  const older = () => normalizeAnswers(SAMPLE_OLDER_RAW);
+  const withAi = (over = {}) => sampleRecord({ radioAi: SAMPLE_RADIO_AI, ...over });
+  const stripAi = (s: Segment[]) => s.filter((x) => !x.id.startsWith("ai-"));
+
+  it("ai가 없으면(null·undefined) 대본이 그대로다", () => {
+    for (const seed of ["a", "seed", "sunnyotter1234"]) {
+      const base = buildRadioScript(sampleRecord(), past(), older(), seed);
+      expect(buildRadioScript(sampleRecord({ radioAi: undefined }), past(), older(), seed)).toEqual(base);
+      expect(base.some((x) => x.id.startsWith("ai-") || x.corner === 10)).toBe(false);
+    }
+  });
+
+  it("ai가 있어도 대본 줄과 문장은 그대로고 ai 줄만 늘어난다", () => {
+    for (const seed of ["a", "seed", "sunnyotter1234"]) {
+      const base = buildRadioScript(sampleRecord(), past(), older(), seed);
+      expect(stripAi(buildRadioScript(withAi(), past(), older(), seed))).toEqual(base);
+    }
+  });
+
+  it("ai-{n}은 코너의 마지막 text 줄 뒤, player·share보다 앞", () => {
+    const s = buildRadioScript(withAi(), past(), older(), "seed");
+    for (let n = 1; n <= 9; n++) {
+      const i = ids(s).indexOf(`ai-${n}`);
+      expect(i).toBeGreaterThan(0);
+      expect(s[i].corner).toBe(n);
+      expect((s[i] as { text: string }).text).toBe(SAMPLE_RADIO_AI.corners[String(n)]);
+    }
+    // 4코너: 마지막 text 줄(4-5) 바로 뒤
+    expect(ids(s)[ids(s).indexOf("ai-4") - 1]).toBe("4-5");
+    // 9코너: 끝인사(9-8)와 공유 버튼이 끝에 남는다
+    const nine = ids(s.filter((x) => x.corner === 9));
+    expect(nine.slice(-3)).toEqual(["ai-9", "9-8", "9-share"]);
+  });
+
+  it("player 뒤에 text 줄이 없으면 ai 한마디가 player 앞에 온다", () => {
+    const r = withAi();
+    r.answers.answer11 = [];
+    const four = ids(buildRadioScript(r, null, null, "seed").filter((x) => x.corner === 4));
+    expect(four).toEqual(["4-1", "4-2", "4-3", "ai-4", "4-player"]);
+  });
+
+  it("흐름 줄은 8코너 끝에 순서대로", () => {
+    const s = buildRadioScript(withAi(), past(), older(), "seed");
+    const eight = ids(s.filter((x) => x.corner === 8));
+    expect(eight.slice(-4)).toEqual(["ai-8", "ai-flow-0", "ai-flow-1", "ai-flow-2"]);
+    expect(eight[eight.length - 5]).toBe("8-3-both");
+  });
+
+  it("「DJ의 편지」는 10번 코너로 9코너 바로 앞", () => {
+    const s = buildRadioScript(withAi(), past(), older(), "seed");
+    const letter = s.filter((x) => x.corner === 10);
+    expect(ids(letter)).toEqual(SAMPLE_RADIO_AI.letter.map((_, i) => `ai-letter-${i}`));
+    const firstNine = s.findIndex((x) => x.corner === 9);
+    const lastLetter = s.map((x) => x.corner).lastIndexOf(10);
+    expect(lastLetter).toBe(firstNine - 1);
+    expect(CORNER_TITLES[10]).toBe("DJ의 편지");
+    const corners = cornersOf(toBeats(s));
+    expect(corners).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 10, 9]);
+    // 편지 줄은 목록 묶음이 아니라 한 줄씩 Beat가 된다
+    expect(toBeats(letter).length).toBe(SAMPLE_RADIO_AI.letter.length);
+  });
+
+  it("없는 코너의 ai 줄은 건너뛴다(8코너가 없으면 한마디와 흐름 모두)", () => {
+    const s = buildRadioScript(withAi(), null, null, "seed");
+    expect(ids(s)).not.toContain("ai-8");
+    expect(ids(s).some((id) => id.startsWith("ai-flow-"))).toBe(false);
+    expect(cornersOf(toBeats(s))).toEqual([1, 2, 3, 4, 5, 6, 7, 10, 9]);
+  });
+
+  it("편지가 비면 10번 코너도 없고, 없는 코너 키는 무시한다", () => {
+    const s = buildRadioScript(
+      sampleRecord({ radioAi: { corners: { "2": "둘" }, letter: [], flow: [] } }),
+      null,
+      null,
+      "seed"
+    );
+    expect(s.filter((x) => x.id.startsWith("ai-")).map((x) => x.id)).toEqual(["ai-2"]);
+    expect(s.some((x) => x.corner === 10)).toBe(false);
   });
 });

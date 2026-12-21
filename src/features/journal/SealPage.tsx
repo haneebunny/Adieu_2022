@@ -32,6 +32,7 @@ export default function SealPage() {
   const [phase, setPhase] = useState<"cover" | "sheet">("cover");
   const [secret, setSecret] = useState("");
   const [sending, setSending] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [error, setError] = useState("");
   const [needPhotos, setNeedPhotos] = useState(false);
   const [needName, setNeedName] = useState(false);
@@ -55,6 +56,16 @@ export default function SealPage() {
       writer.clear();
     };
   }, [phase, writer]);
+
+  /* 봉인 때 AI가 사연을 읽느라 몇 초 더 걸린다. 3초가 지나면 문구를 바꾼다 */
+  useEffect(() => {
+    if (!sending) {
+      setSlow(false);
+      return;
+    }
+    const t = window.setTimeout(() => setSlow(true), 3000);
+    return () => window.clearTimeout(t);
+  }, [sending]);
 
   const seal = async () => {
     if (!secretOk || sending) return;
@@ -107,7 +118,7 @@ export default function SealPage() {
               ← 이전
             </Link>
             <button type="button" className={styles.leave} disabled={!secretOk || sending} onClick={seal}>
-              {sending ? "봉인하는 중…" : "봉인하기"}
+              {sending ? (slow ? "DJ가 사연을 읽는 중…" : "봉인하는 중…") : "봉인하기"}
             </button>
           </div>
           {error && (

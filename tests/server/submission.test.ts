@@ -66,6 +66,7 @@ describe("submission helpers", () => {
       songVideoId: null,
       previousPublicId: null,
       olderPublicId: "older24a",
+      radioAi: null,
       createdAt: "TS",
     });
     expect(doc).toMatchObject({
@@ -81,5 +82,20 @@ describe("submission helpers", () => {
       answer1: "버텼다",
     });
     expect(doc).not.toHaveProperty("secret");
+    expect(doc.radioAi).toBeNull();
+  });
+  it("buildResponseDoc은 AI 문장을 radioAi에 담는다", () => {
+    const r = validateSubmission(valid());
+    if (!r.ok) throw new Error("invalid");
+    const radioAi = { corners: { "1": "한마디" }, letter: ["편지"], flow: [] as string[] };
+    const doc = buildResponseDoc(r.value, {
+      publicId: "pid12345",
+      songVideoId: null,
+      previousPublicId: null,
+      olderPublicId: null,
+      radioAi,
+      createdAt: "TS",
+    });
+    expect(doc.radioAi).toEqual(radioAi);
   });
 });

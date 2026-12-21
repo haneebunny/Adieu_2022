@@ -1,6 +1,7 @@
 import { QUESTION_SET_VERSION, REFLECTION_YEAR } from "../features/record/constants";
 import { DRAFT_ID_PATTERN } from "../features/record/draft";
 import { asList, asText, normalizeAnswers } from "../features/record/normalize";
+import type { RadioAi } from "../features/record/radioAi";
 import type { Answers, Photos } from "../features/record/types";
 import { CLOUDINARY_URL_PREFIX } from "../features/photoUpload/cloudinary";
 import { MAX_MORE, MIN_MORE } from "../features/photoUpload/uploadQueue";
@@ -78,6 +79,8 @@ export function buildResponseDoc(
     songVideoId: string | null;
     previousPublicId: string | null;
     olderPublicId: string | null;
+    /** 봉인 때 AI가 쓴 라디오 문장. 실패하면 null */
+    radioAi: RadioAi | null;
     createdAt: unknown;
   }
 ): Record<string, unknown> {
@@ -91,6 +94,7 @@ export function buildResponseDoc(
     songVideoId: extra.songVideoId,
     previousPublicId: extra.previousPublicId,
     olderPublicId: extra.olderPublicId,
+    radioAi: extra.radioAi,
     draftId: s.draftId,
     createdAt: extra.createdAt,
   };
