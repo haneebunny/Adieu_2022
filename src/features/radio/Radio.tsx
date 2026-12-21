@@ -26,6 +26,8 @@ type Props = {
 type Phase = "pending" | "intro" | "live" | "done";
 
 const LIVE_KEY = "adieuLive";
+/** 끝까지 들은 방송. 예전 결과를 보고 뒤로 오면 처음이 아니라 끝 화면으로 돌아온다(이 탭에서만). */
+const DONE_KEY = (publicId: string) => `adieuDone:${publicId}`;
 const HINT_TAPS = 3;
 const PILE_TILTS = [-7, 5, -3, 8, -5, 3];
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -119,16 +121,30 @@ export default function Radio({ record, past, older = null, bgmDebug }: Props) {
   // 마지막 장면에서 넘어왔으면 intro를 건너뛴다. StrictMode에서 두 번 돌아도 처음 정한 값을 지킨다.
   useEffect(() => {
     let fromFinale = false;
+    let heard = false;
     try {
       if (window.sessionStorage.getItem(LIVE_KEY) === record.publicId) {
         fromFinale = true;
         window.sessionStorage.removeItem(LIVE_KEY);
+      } else if (window.sessionStorage.getItem(DONE_KEY(record.publicId)) === "1") {
+        heard = true;
       }
     } catch {
       // sessionStorage를 못 쓰면 intro부터 보여 준다
     }
-    setPhase((p) => (p !== "pending" ? p : fromFinale ? "live" : "intro"));
+    if (heard) setSongOn(true);
+    setPhase((p) => (p !== "pending" ? p : fromFinale ? "live" : heard ? "done" : "intro"));
   }, [record.publicId]);
+
+  // 끝 화면에 닿으면 기억해 둔다(예전 결과 보기 → 뒤로 가기 때 끝 화면으로)
+  useEffect(() => {
+    if (phase !== "done") return;
+    try {
+      window.sessionStorage.setItem(DONE_KEY(record.publicId), "1");
+    } catch {
+      // 못 쓰면 뒤로 왔을 때 처음부터 보일 뿐이다
+    }
+  }, [phase, record.publicId]);
 
   // 지금 Beat가 무대 가운데 오도록 줄 묶음 전체를 옮긴다(transform만)
   const measure = useCallback(() => {
