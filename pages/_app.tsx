@@ -1,4 +1,5 @@
 import "../styles/globals.css";
+import "../styles/journal.css";
 import type { AppProps } from "next/app";
 
 import ProgressLayout from "../src/components/common/layout/Layout";

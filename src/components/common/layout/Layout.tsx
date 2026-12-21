@@ -22,7 +22,7 @@ const ProgressLayout: React.FC<ProgressLayoutProps> = ({
   return (
     <div className="min-h-screen flex flex-col w-full bg-gray-900 text-white">
       {/* 단계 표시 헤더 */}
-      {!router.pathname.includes("ending_credit") && (
+      {!(router.pathname.startsWith("/river") || router.pathname.startsWith("/preview")) && (
         <header className="fixed w-full backdrop-blur bg-opacity-80 py-2 md:py-4">
           <div className="flex items-center justify-between px-4 md:px-6">
             <h1 className="text-xs sm:text-sm md:text-lg font-bold whitespace-nowrap">

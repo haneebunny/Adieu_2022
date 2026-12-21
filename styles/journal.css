@@ -1,0 +1,37 @@
+/* 반딧불 엔진이 클래스 이름으로 직접 붙이는 전역 스타일 */
+.j-w { display: inline-block; white-space: nowrap; }
+.j-g {
+  display: inline-block; opacity: 0; color: #5a3a08;
+  text-shadow: 0 0 4px rgba(255, 200, 90, 0.85), 0 0 1px rgba(90, 58, 8, 0.9);
+  transition: color 1.6s ease, text-shadow 1.6s ease;
+}
+.j-g.j-active {
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--p, -10) * 1% - 10%), transparent calc(var(--p, -10) * 1% + 3%));
+  mask-image: linear-gradient(90deg, #000 calc(var(--p, -10) * 1% - 10%), transparent calc(var(--p, -10) * 1% + 3%));
+}
+.j-g.j-done { opacity: 1; }
+.j-g.j-fade { animation: j-fade 0.3s ease-out both; }
+@keyframes j-fade { from { opacity: 0; } to { opacity: 1; } }
+.j-ink-q .j-g.j-dry { color: #1f2746; text-shadow: 0 0 0.3px rgba(31, 39, 70, 0.5); }
+.j-ink-a .j-g.j-dry { color: #2b1d0f; text-shadow: none; }
+.j-ink-r .j-g.j-dry { color: #7a4c1c; text-shadow: none; }
+
+.j-ff, .j-dot, .j-orb { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+.j-ff { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: #fffbe6; z-index: 30;
+  box-shadow: 0 0 10px 4px rgba(255, 220, 130, 0.9), 0 0 30px 12px rgba(255, 190, 80, 0.35); }
+.j-dot { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #ffe9a8; z-index: 29;
+  box-shadow: 0 0 6px 2px rgba(255, 210, 120, 0.6); }
+.j-orb { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: #fffbe6; z-index: 35;
+  box-shadow: 0 0 14px 6px rgba(255, 220, 130, 0.85), 0 0 40px 16px rgba(255, 190, 80, 0.35); }
+
+.j-star { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
+  background: #fff0b8; box-shadow: 0 0 10px 4px rgba(255, 214, 110, 0.55);
+  animation: j-tw 3.2s ease-in-out infinite alternate; }
+.j-star.j-born { animation: j-born 1.2s ease-out, j-tw 3.2s 1.2s ease-in-out infinite alternate; }
+@keyframes j-tw { from { opacity: 0.55; transform: scale(0.85); } to { opacity: 1; transform: scale(1.1); } }
+@keyframes j-born { 0% { transform: scale(1.5); box-shadow: 0 0 16px 7px rgba(255, 224, 140, 0.75); } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .j-star, .j-star.j-born { animation: none; }
+}
