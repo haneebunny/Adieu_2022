@@ -16,7 +16,7 @@ const ok = (cond, msg) => {
 };
 const ready = () => page.waitForSelector("[data-question-ready='true']", { timeout: 20000 });
 
-await page.goto(base + "/river", { waitUntil: "networkidle" });
+await page.goto(base + "/", { waitUntil: "networkidle" });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: "networkidle" });
 await page.getByLabel("이름").fill("테스트");

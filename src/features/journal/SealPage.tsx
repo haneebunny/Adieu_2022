@@ -116,7 +116,7 @@ export default function SealPage() {
                 </Link>
               )}
               {needName && (
-                <Link href="/river" style={{ textDecoration: "underline" }}>
+                <Link href="/" style={{ textDecoration: "underline" }}>
                   첫 화면으로 돌아가기
                 </Link>
               )}
