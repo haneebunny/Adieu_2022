@@ -2994,6 +2994,122 @@ git commit -m "feat: 모인 빛이 타오르며 라디오로 넘어가는 마지
 
 ---
 
+### Task 10b: 라디오 "한 줄 방송"과 끝난 뒤 코너 빛
+
+설계 문서 4.6절이 요구 사항이다. 라디오 대본(`radioScript.ts`, `scriptText.ts`, `template.ts`)과 데이터 모델은 바꾸지 않는다.
+
+**Files:**
+- Create: `src/features/radio/broadcast.ts`(순수 함수), `src/features/radio/broadcast.test.ts`
+- Create: `src/features/radio/RadioSky.tsx`(배경 그림 + 하늘의 빛 + 덮개), `src/features/radio/Polaroid.tsx`, `src/features/radio/radio.module.css`
+- Modify: `src/features/radio/Radio.tsx`(전체 다시 작성, props `{ record, past }`는 그대로)
+- Modify: `pages/river/finale/[publicId].tsx`(이동 직전에 `sessionStorage.setItem("adieuLive", publicId)`, 저장 실패는 무시)
+
+**Interfaces:**
+- Consumes: `buildRadioScript`, `Segment`, `CORNER_TITLES`, `skyPointFor`, `SkyMap`, `SkyPoint`, `flyToSky`, `useReducedMotion`, `PHOTO_CHAPTER`
+- Produces (broadcast.ts):
+  - `type Beat = { corner: number; segments: Segment[] }`
+    - 한 번 탭에 보이는 단위다.
+    - 목록 묶음(`id`가 `X-Y-n` 꼴이고 앞부분이 같은 연속 line)은 한 Beat로 합친다.
+    - 그 밖의 line, player, share는 각각 한 Beat다.
+  - `toBeats(segments: Segment[]): Beat[]`
+  - `cornersOf(beats: Beat[]): number[]`: 나온 순서대로, 중복 없이 반환한다.
+  - `splitQuotes(text: string): Array<{ text: string; quoted: boolean }>`
+    - `"…"` 안쪽만 quoted다.
+    - 따옴표 문자는 quoted 조각 밖에 둔다.
+    - 짝이 안 맞으면 전체를 quoted=false로 둔다.
+  - `skyFromAnswers(answers: Record<string, unknown>): SkyMap`
+    - `answer1`~`answer23` 중 비어 있지 않은 것(문자열 trim, 배열 length)만 숫자 순서대로 `skyPointFor`로 쌓는다.
+  - `photoPlan(photos: { main?: string; more?: string[] } | null): { main: string | null; scenes: string[]; pile: string[] }`
+    - scenes는 more의 앞 최대 3장이다.
+    - pile은 나머지 more다. 대표 사진은 pile에 넣지 않는다.
+  - `lightStyleFor(segmentId: string): "normal" | "warm" | "dim"`
+    - `3-6`은 dim이다.
+    - `3-2`~`3-7`의 나머지는 warm이다.
+    - 그 밖은 normal이다.
+
+- [ ] **Step 1: broadcast.ts 테스트 먼저(TDD)**
+
+다음을 테스트한다.
+- toBeats가 `2-4-0`, `2-4-1`, `2-4-2`를 한 Beat로 묶는지
+- player와 share가 각자 Beat인지
+- cornersOf의 순서
+- splitQuotes의 일반 케이스, 따옴표가 두 쌍인 케이스, 짝이 안 맞는 케이스
+- skyFromAnswers가 빈 답을 건너뛰는지, 같은 입력에 같은 결과를 내는지
+- photoPlan의 경계: more가 0, 2, 3, 7장일 때
+- lightStyleFor
+
+`yarn -s test src/features/radio/broadcast.test.ts`로 실패를 확인한 뒤 구현한다.
+
+- [ ] **Step 2: 화면 구현**
+
+Radio.tsx 상태는 아래 셋이다.
+- `intro`: 공유 링크로 들어온 경우
+- `live`: 한 줄 방송
+- `done`: 코너 빛 화면
+
+`replayCorner: number | null`이 있으면 그 코너의 Beat만 흐르고, 끝나면 `done`으로 돌아간다.
+
+- `RadioSky`
+  - 배경 그림은 고정 `filter: brightness(.38) saturate(.85)`로 한 번만 정한다.
+  - 하늘의 빛은 `skyFromAnswers` 점에 작은 빛(`.j-star` 느낌)을 놓는다.
+  - 8코너 동안에는 호박색 덮개(opacity .25)를 transition으로 깐다.
+  - 끝인사 뒤에는 빛들이 위로 흘러 사라진다(transform/opacity).
+- 한 줄 방송
+  - 지금 Beat는 가운데에 둔다. 바로 앞 Beat는 위에 opacity .35로 둔다.
+  - 넘길 때 지금 줄 요소의 가운데에서 하늘 점으로 `flyToSky`를 부른다. 도착 점은 `skyPointFor("radio-" + segment.id, 지금까지의 map)`이다.
+  - 날아간 빛은 `lightStyleFor`에 따라 크기와 색을 바꿔 하늘에 남는다. warm은 1.6배에 따뜻한 색이고, dim은 opacity .35다.
+  - 탭이 연달아 들어오면 이전 비행을 기다리지 않고 바로 넘어간다(빛은 각자 날아간다).
+- 글자
+  - 진행자 멘트: Gowun Batang 18px, `#f3e6c8`
+  - quoted 조각: Nanum Myeongjo 700, `#f2c46b`
+- 위쪽 막대
+  - `Adieu FM 20.26`, `n / N · 코너이름`, ON AIR 배지를 둔다.
+  - ON AIR 배지는 `live`일 때 깜빡이고, 끝인사 뒤에는 2초 transition으로 회색이 된다.
+- 신청곡 Beat
+  - 곡 제목을 크게 쓰고, 그 아래에 "▶ 듣기" 버튼을 둔다(높이 44px 이상, `stopPropagation`).
+  - 누르면 아래쪽에 고정된 플레이어 도크(폭 100%, 높이 200px, `react-youtube`, autoplay)가 생기고 "닫기" 버튼이 붙는다.
+  - 도크가 있으면 한 줄 영역의 아래 여백을 늘려 글이 가리지 않게 한다.
+- 사진
+  - `1-3` Beat에는 대표 사진 폴라로이드를 줄 아래에 붙인다.
+  - `2-4` 목록 Beat의 각 항목 옆에는 scenes 사진을 작은 폴라로이드로 붙인다.
+  - done 화면에는 pile을 살짝 겹친 더미로 놓는다.
+- done 화면
+  - 코너 빛을 가로로 줄 세우고, 각각 아래에 코너 이름을 둔다.
+  - 이어서 폴라로이드 더미, "이 방송 친구에게 들려주기"(기존 share 로직 그대로)를 둔다. 그 옆에는 마지막 빛 하나가 은은히 깜빡인다.
+  - 맨 아래에 "나도 사연 보내기"(`/`)를 둔다.
+- intro
+  - 꺼진 ON AIR, `Adieu FM 20.26`, "오늘 사연은 {name} 님이 보내 주셨어요", "방송 듣기" 버튼을 보여 준다.
+  - 마운트할 때 `sessionStorage["adieuLive"] === record.publicId`이면 intro를 건너뛰고 그 값을 지운다(접근 실패는 무시).
+- 안내 문구 "화면을 탭하면 다음 이야기로 넘어가요"는 세 번 넘긴 뒤 사라진다.
+- 키보드: Space와 Enter로 넘긴다(버튼에 포커스가 있을 때는 제외).
+- 동작 줄이기: 0.3초 교차 페이드만 쓰고, 빛은 제자리에 생기고, 깜빡임은 없앤다.
+- 매 프레임 `filter`를 바꾸지 않는다. 화면이 가려지면 돌던 애니메이션은 브라우저에 맡긴다(rAF 루프를 새로 만들지 않는다).
+
+- [ ] **Step 3: 확인**
+
+Run: `npx tsc --noEmit && yarn -s test && yarn build`
+
+dev 서버의 `/preview/radio`와 `/preview/radio?past=1`을 390×844 Playwright로 연다. 미리보기는 sessionStorage가 없으니 intro부터 시작한다. 아래를 확인하고 스크린샷을 남긴다.
+- intro → 방송 듣기
+- 1-3에서 대표 폴라로이드
+- 2-4 목록 묶음
+- 안부 이름 줄 뒤에 warm 빛과 3-6 dim 빛이 생김
+- 신청곡 듣기 → 도크
+- past=1일 때 8코너 호박색 덮개
+- 끝인사 뒤 ON AIR 회색 → done 화면의 코너 빛과 더미
+- 코너 빛 하나를 눌러 그 코너만 다시 흐르고 done으로 돌아옴
+
+페이지 오류는 0이어야 한다. 동작 줄이기 모드로도 한 번 끝까지 넘긴다.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/features/radio pages/river/finale
+git commit -m "feat: 라디오를 밤하늘 한 줄 방송과 코너 빛으로"
+```
+
+---
+
 ### Task 11: 예전 화면 정리
 
 **Files:**
