@@ -56,7 +56,7 @@ export default function CoverPage() {
         setPast("failed");
         setMessage(
           res.status === 404
-            ? "이 이름으로 된 작년 기록이 없어요. 작년에 쓴 이름과 똑같이 적어 주세요. 비교 없이 계속할 수도 있어요."
+            ? "이 이름으로 된 기록이 없어요. 작년에 쓴 이름과 똑같이 적어 주세요. 그때 성 없이 이름만 적었다면 이름만 적어 보세요. 비교 없이 계속할 수도 있어요."
             : json.message || "잠시 후 다시 시도해 주세요.",
         );
       }
@@ -94,7 +94,7 @@ export default function CoverPage() {
           aria-label="이름"
           className={styles.sign}
           value={name}
-          placeholder="이름"
+          placeholder="예: 김하늘"
           onChange={(e) => {
             setName(e.target.value);
             if (past === "found" || past === "failed" || past === "checking") {
@@ -106,7 +106,7 @@ export default function CoverPage() {
             localStorage.setItem(NAME_KEY, e.target.value);
           }}
         />
-        <div className={styles.note}>이름을 적어 주세요</div>
+        <div className={styles.note}>성까지 포함해 이름을 적어 주세요</div>
 
         {(
           <div style={{ marginTop: 24 }}>
