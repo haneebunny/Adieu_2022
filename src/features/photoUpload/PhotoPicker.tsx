@@ -76,19 +76,27 @@ export default function PhotoPicker({ userName, onReadyChange, onBusyChange }: P
     <div key={item.id} className="relative bg-white p-1.5 pb-5 shadow-[0_6px_14px_rgba(0,0,0,.35)]" style={{ transform: `rotate(${item.id.charCodeAt(item.id.length - 1) % 2 ? 2 : -2}deg)` }}>
       <img src={item.previewUrl} alt="" className={`${size} object-cover rounded-lg ${item.status === "done" ? "" : "opacity-60"}`} />
       <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-xs text-white">{STATUS_LABEL[item.status]}</span>
+      {/* 보이는 ✕는 작게 두고, 누르는 곳은 44px로 넓힌다 */}
       <button
         type="button"
+        aria-label="사진 빼기"
         onClick={() => queueRef.current && queueRef.current.remove(item.id)}
-        className="absolute right-1 top-1 rounded bg-black/60 px-1 text-xs text-white"
+        className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1"
       >
-        ✕
+        <span aria-hidden className="rounded bg-black/60 px-1 text-xs text-white">
+          ✕
+        </span>
       </button>
       {item.status === "failed" && (
         <div className="absolute inset-x-0 bottom-0 rounded-b-lg bg-black/70 p-1 text-center text-xs text-white">
           {item.error === "too-large" ? (
             "이 사진은 열 수 없어요. 다른 사진을 골라 주세요"
           ) : (
-            <button type="button" className="underline" onClick={() => queueRef.current && queueRef.current.retry(item.id)}>
+            <button
+              type="button"
+              className="-my-[14px] inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 underline"
+              onClick={() => queueRef.current && queueRef.current.retry(item.id)}
+            >
               다시 올리기
             </button>
           )}
