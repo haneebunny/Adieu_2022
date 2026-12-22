@@ -34,6 +34,8 @@ function buildGlyphs(container: HTMLElement, text: string): HTMLElement[] {
 
 /** 쓰기를 멈췄을 때 반딧불이 마지막 글자에서 떨어져 앉는 거리(px) */
 const CARET_GAP = 14;
+/** 글자를 쓰는 동안 반딧불을 그리는 위치만 오른쪽으로 비켜 둔다(px). 잉크가 번지는 계산은 그대로다. */
+const WRITE_NUDGE = 6;
 
 export class InkWriter {
   private root: HTMLElement;
@@ -45,6 +47,7 @@ export class InkWriter {
   private lift = 22;
   private vis = 0;
   private tx = 0;
+  private nudge = 0;
   private ty = 0;
   private tl = 22;
   private tvis = 0;
@@ -290,12 +293,13 @@ export class InkWriter {
     const dts = dt / 1000;
     this.lift += (this.tl - this.lift) * (1 - Math.exp(-dts * 12));
     this.vis += (this.tvis - this.vis) * (1 - Math.exp(-dts * 7));
+    this.nudge += ((job ? WRITE_NUDGE : 0) - this.nudge) * (1 - Math.exp(-dts * 10));
     this.render(now, dt, touching);
     this.raf = requestAnimationFrame(this.tick);
   };
 
   private render(now: number, dt: number, touching: boolean) {
-    const x = this.s.x;
+    const x = this.s.x + this.nudge;
     const y = this.s.y - this.lift * 1.1;
     this.ff.style.opacity = this.vis.toFixed(3);
     this.ff.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${(1 + Math.sin(now / 180) * 0.12).toFixed(3)})`;
