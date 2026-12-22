@@ -30,6 +30,7 @@ export const QUESTIONS: Question[] = [
   { key: "answer21", chapter: 5, prompt: "올해의 취미는 뭐였어?", reaction: "취미가 멋진데!", kind: T },
   { key: "answer22", chapter: 5, prompt: "올해 새로 시작한 취미가 있어?", reaction: "취미가 생겼구나!", kind: T },
   { key: "answer23", chapter: 5, prompt: "내년엔 어떤 걸 도전해보고 싶어? 커리어적으로 말고 just for fun~", reaction: "나도 가취해", kind: T },
+  { key: "answer24", chapter: 5, prompt: "올해 깨달은 것 한 가지, 또는 작년과 달라진 점이 있다면?", reaction: "그걸 알게 된 것만으로도 한 해 값을 했어.", kind: T },
 ];
 
 export const QUESTION_CHAPTERS: ChapterInfo[] = [

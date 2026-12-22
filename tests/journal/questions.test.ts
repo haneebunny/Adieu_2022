@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { chapterInfo, chapterLabel, CLOSING_CHAPTER, PHOTO_CHAPTER, QUESTIONS, questionsOf } from "../../src/features/journal/questions";
 
 describe("questions", () => {
-  it("answer1~23이 순서대로 하나씩", () => {
-    expect(QUESTIONS.map((q) => q.key)).toEqual(Array.from({ length: 23 }, (_, i) => `answer${i + 1}`));
+  it("answer1~24가 순서대로 하나씩", () => {
+    expect(QUESTIONS.map((q) => q.key)).toEqual(Array.from({ length: 24 }, (_, i) => `answer${i + 1}`));
   });
   it("장별 질문 키", () => {
     expect(questionsOf(1).map((q) => q.key)).toEqual(["answer1", "answer2", "answer3"]);
     expect(questionsOf(2).map((q) => q.key)).toEqual(["answer4", "answer5", "answer6", "answer7", "answer8", "answer9"]);
     expect(questionsOf(3).map((q) => q.key)).toEqual(["answer10", "answer11", "answer12", "answer13", "answer14"]);
     expect(questionsOf(4).map((q) => q.key)).toEqual(["answer15", "answer16", "answer17", "answer18"]);
-    expect(questionsOf(5).map((q) => q.key)).toEqual(["answer19", "answer20", "answer21", "answer22", "answer23"]);
+    expect(questionsOf(5).map((q) => q.key)).toEqual(["answer19", "answer20", "answer21", "answer22", "answer23", "answer24"]);
   });
   it("목록 질문의 칸 수", () => {
     const count = (k: string) => {
