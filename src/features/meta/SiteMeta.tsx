@@ -1,7 +1,7 @@
 import Head from "next/head";
 
 /** 카톡·SNS 미리보기에 쓰는 절대 주소. 배포 주소가 바뀌면 next.config.js의 SITE_URL만 바꾼다. */
-export const SITE_URL = (process.env.SITE_URL || "https://adieu-2026-haneebunnys-projects.vercel.app").replace(/\/$/, "");
+export const SITE_URL = (process.env.SITE_URL || "https://adieu-2026-hani.vercel.app").replace(/\/$/, "");
 
 export const META = {
   site: {

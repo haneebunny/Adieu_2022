@@ -10,6 +10,7 @@ import JournalFrame from "./components/JournalFrame";
 import styles from "./components/journal.module.css";
 import { useInkWriter, useReducedMotion } from "./ink/hooks";
 import { chapterLabel, CLOSING_CHAPTER } from "./questions";
+import { SITE_URL } from "../meta/SiteMeta";
 
 const MIN_SECRET = 4;
 const NAME_MISSING = "이름이 비어 있어요. 첫 화면에서 이름을 적어 주세요.";
@@ -147,7 +148,7 @@ export default function SealPage() {
           <div className={styles.label}>봉인 완료</div>
           <div className={styles.question} style={{ minHeight: 0 }}>올해의 기록을 봉인했어요</div>
           <p style={{ marginTop: 16, fontSize: 13 }}>내 결과 링크</p>
-          <p style={{ wordBreak: "break-all", fontSize: 13, background: "rgba(255,255,255,.35)", padding: 8, borderRadius: 6 }}>{`${window.location.origin}/river/ending_credit/${publicId}`}</p>
+          <p style={{ wordBreak: "break-all", fontSize: 13, background: "rgba(255,255,255,.35)", padding: 8, borderRadius: 6 }}>{`${SITE_URL}/river/ending_credit/${publicId}`}</p>
           {existing ? (
             <p style={{ marginTop: 12, fontSize: 13 }}>이미 처음 정한 비밀 단어로 봉인돼 있어요. 그 단어나 위 링크로 찾을 수 있어요.</p>
           ) : (
