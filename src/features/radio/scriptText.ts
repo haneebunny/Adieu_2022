@@ -1,5 +1,8 @@
 import { isSameAnswer } from "./compareAnswers";
 
+/** "행운인 줄 알았어"처럼 반전이 있는 답. 이런 답은 행운으로 단정하지 않는다. */
+export const isTurnAnswer = (text: string) => /줄 알았|아니었|알고 보니|착각/.test(text || "");
+
 export type Ctx = {
   text(key: string): string;
   list(key: string): string[];
@@ -97,10 +100,19 @@ export const CORNERS: Corner[] = [
           '올해 \'아, 나 운 좋았다\' 싶었던 순간으로 이걸 적어 주셨어요. "{answer2}".',
           '먼저 행운 소식입니다. 올해 {name} 님 앞으로 도착한 행운, "{answer2}".',
         ],
-        { requires: ["answer2"] }
+        { requires: ["answer2"], when: (c) => !isTurnAnswer(c.text("answer2")) }
       ),
+      t("2-1-turn", ['올해 운 좋았던 순간을 여쭸더니, 이렇게 적어 주셨어요. "{answer2}"'], {
+        requires: ["answer2"],
+        when: (c) => isTurnAnswer(c.text("answer2")),
+      }),
       t("2-2", ["이런 건 운도 운이지만, 알아본 사람이 잘한 겁니다.", "행운이 주소를 제대로 찾아갔네요."], {
         requires: ["answer2"],
+        when: (c) => !isTurnAnswer(c.text("answer2")),
+      }),
+      t("2-2-turn", ["행운인 줄 알았던 일이 아니었다는 것도, 지나고 나서야 알 수 있죠. 그 우연은 오늘 방송에서 조용히 흘려보내겠습니다."], {
+        requires: ["answer2"],
+        when: (c) => isTurnAnswer(c.text("answer2")),
       }),
       t("2-empty-luck", ["행운 소식은 올해 접수된 게 없네요. 내년 몫으로 이월해 두겠습니다."], {
         when: (c) => c.isEmpty("answer2"),

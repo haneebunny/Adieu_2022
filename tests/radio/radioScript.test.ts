@@ -17,6 +17,27 @@ describe("buildRadioScript", () => {
     expect(s[s.length - 1].kind).toBe("share");
   });
 
+  it("행운인 줄 알았다는 답은 행운으로 단정하지 않는다", () => {
+    for (const seed of ["seed", "a1", "b2", "c3"]) {
+      const r = sampleRecord();
+      r.answers.answer2 = "그 우연이 행운인 줄 알았어.";
+      const s = buildRadioScript(r, null, null, seed);
+      expect(ids(s)).toContain("2-1-turn");
+      expect(ids(s)).toContain("2-2-turn");
+      expect(ids(s)).not.toContain("2-1");
+      expect(ids(s)).not.toContain("2-2");
+      expect(texts(s)).not.toContain("행운이 주소를");
+      expect(texts(s)).not.toContain("도착한 행운");
+    }
+  });
+
+  it("보통 행운 답은 그대로 2-1, 2-2", () => {
+    const s = buildRadioScript(sampleRecord(), null, null, "seed");
+    expect(ids(s)).toContain("2-1");
+    expect(ids(s)).toContain("2-2");
+    expect(ids(s)).not.toContain("2-2-turn");
+  });
+
   it("같은 시드면 같은 대본", () => {
     const a = buildRadioScript(sampleRecord(), null, null, "sunnyotter1234");
     const b = buildRadioScript(sampleRecord(), null, null, "sunnyotter1234");
