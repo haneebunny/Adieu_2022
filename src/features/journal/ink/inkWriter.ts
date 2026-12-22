@@ -32,6 +32,9 @@ function buildGlyphs(container: HTMLElement, text: string): HTMLElement[] {
   return out;
 }
 
+/** 쓰기를 멈췄을 때 반딧불이 마지막 글자에서 떨어져 앉는 거리(px) */
+const CARET_GAP = 14;
+
 export class InkWriter {
   private root: HTMLElement;
   private reduced: boolean;
@@ -190,7 +193,8 @@ export class InkWriter {
       return { x: a.l + 6, y: a.t + 18 };
     }
     const r = this.rel(gs[gs.length - 1]);
-    return { x: r.l + r.w + 2, y: r.t + r.h * 0.62 };
+    // 마지막 글자를 가리지 않게 조금 오른쪽에서 쉰다
+    return { x: r.l + r.w + CARET_GAP, y: r.t + r.h * 0.62 };
   }
 
   private startJob(now: number) {
