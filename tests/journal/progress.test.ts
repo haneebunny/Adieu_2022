@@ -62,7 +62,8 @@ describe("passed / chapter", () => {
   it("afterQuestion: 같은 장 다음 질문 → 다음 장 → 사진", () => {
     expect(afterQuestion(1, 0)).toBe("/river/1?q=1");
     expect(afterQuestion(1, 2)).toBe("/river/2");
-    expect(afterQuestion(5, 4)).toBe("/river/6");
+    expect(afterQuestion(5, 4)).toBe("/river/5?q=5");
+    expect(afterQuestion(5, 5)).toBe("/river/6");
   });
 });
 
