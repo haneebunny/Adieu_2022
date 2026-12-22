@@ -7,13 +7,16 @@ import Polaroid from "./Polaroid";
 import { buildRadioScript, Segment } from "./radioScript";
 import RadioSky, { SkyLight } from "./RadioSky";
 import { CORNER_TITLES } from "./scriptText";
+import VideoCard from "./VideoCard";
 import styles from "./radio.module.css";
 import { useReducedMotion } from "../journal/ink/hooks";
 import { PHOTO_CHAPTER } from "../journal/questions";
 import { flyToSky } from "../journal/sky/evaporate";
 import { skyPointFor, SkyMap } from "../journal/sky/skyStore";
+import { asText } from "../record/normalize";
 import { endingCreditHref } from "../record/recordId";
 import type { Answers, ReflectionRecord } from "../record/types";
+import { extractYouTubeId, isVideoId, VIDEO_ANSWER_KEYS, VideoMeta } from "../record/video";
 
 type Props = {
   record: ReflectionRecord;
@@ -61,8 +64,50 @@ function OnAir({ on }: { on: boolean }) {
   );
 }
 
-export default function Radio({ record, past, older = null, bgmDebug }: Props) {
+type FoundVideo = { title: string; channel: string };
+
+/** 봉인 때 영상 정보를 찾아 두지 못한(예전) 기록의 영상 아이디들 */
+function missingVideoIds(record: ReflectionRecord): string[] {
+  const out: string[] = [];
+  VIDEO_ANSWER_KEYS.forEach((k) => {
+    const id = extractYouTubeId(asText(record.answers[k]));
+    const meta = record.videos && record.videos[k];
+    if (id && !(meta && meta.id === id) && out.indexOf(id) < 0) out.push(id);
+  });
+  return out;
+}
+
+export default function Radio({ record: given, past, older = null, bgmDebug }: Props) {
   const reduced = useReducedMotion();
+  // 예전 기록이면 영상 제목을 /api/video-meta로 한 번씩 찾아 채운다(대본이 "이 영상" 대신 제목을 읽게)
+  const [found, setFound] = useState<Record<string, FoundVideo>>({});
+  const askedRef = useRef<Record<string, boolean>>({});
+  useEffect(() => {
+    missingVideoIds(given).forEach((id) => {
+      if (askedRef.current[id] || !isVideoId(id)) return;
+      askedRef.current[id] = true;
+      fetch(`/api/video-meta?id=${encodeURIComponent(id)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          if (!json || typeof json.title !== "string" || !json.title) return;
+          const channel = typeof json.channel === "string" ? json.channel : "";
+          setFound((m) => ({ ...m, [id]: { title: json.title, channel } }));
+        })
+        .catch(() => {
+          // 못 찾으면 썸네일만 보인다
+        });
+    });
+  }, [given]);
+  const record = useMemo(() => {
+    const ids = Object.keys(found);
+    if (ids.length === 0) return given;
+    const videos: Record<string, VideoMeta> = { ...(given.videos || {}) };
+    VIDEO_ANSWER_KEYS.forEach((k) => {
+      const id = extractYouTubeId(asText(given.answers[k]));
+      if (id && found[id] && !(videos[k] && videos[k].id === id)) videos[k] = { id, ...found[id] };
+    });
+    return { ...given, videos };
+  }, [given, found]);
   const segments = useMemo(() => buildRadioScript(record, past, older, record.publicId), [record, past, older]);
   // share Beat는 한 줄 방송에 넣지 않고, 끝난 뒤(done) 화면이 맡는다
   const allBeats = useMemo(() => toBeats(segments).filter((b) => b.segments[0].kind !== "share"), [segments]);
@@ -274,7 +319,15 @@ export default function Radio({ record, past, older = null, bgmDebug }: Props) {
     return out;
   }, [answerSky, arrived]);
 
-  const renderLine = (s: Segment, withPhoto: boolean) => {
+  // 영상을 열면 배경음을 끈다(두 소리가 겹치지 않게). 다시 켜는 건 🔊 버튼.
+  const openVideo = () => {
+    if (songRef.current && !muted) {
+      songRef.current.setMuted(true);
+      setMuted(true);
+    }
+  };
+
+  const renderLine = (s: Segment, withPhoto: boolean, active: boolean) => {
     if (s.kind === "player") {
       return (
         <>
@@ -287,11 +340,21 @@ export default function Radio({ record, past, older = null, bgmDebug }: Props) {
       );
     }
     if (s.kind !== "line") return null;
+    const video = s.video;
     return (
       <>
         <p data-seg={s.id} className={styles.line}>
           <Quoted text={s.text} />
         </p>
+        {video && (
+          <VideoCard
+            id={video.id}
+            title={video.title || (found[video.id] && found[video.id].title)}
+            channel={video.channel || (found[video.id] && found[video.id].channel)}
+            active={active}
+            onOpen={openVideo}
+          />
+        )}
         {withPhoto && s.id === "1-3" && plan.main && (
           <Polaroid src={plan.main} size="large" tilt={-3} delay={reduced ? 0 : 700} className={styles.mainPhoto} />
         )}
@@ -320,14 +383,14 @@ export default function Radio({ record, past, older = null, bgmDebug }: Props) {
               const delay = reduced ? 0 : k * 450;
               return (
                 <li key={s.id} className={styles.item} style={{ animationDelay: `${delay}ms` }}>
-                  {renderLine(s, false)}
+                  {renderLine(s, false, isCur)}
                   {scene && <Polaroid src={scene} size="small" tilt={k % 2 ? 5 : -5} delay={delay + (reduced ? 0 : 250)} />}
                 </li>
               );
             })}
           </ul>
         ) : (
-          renderLine(b.segments[0], true)
+          renderLine(b.segments[0], true, isCur)
         )}
       </div>
     );

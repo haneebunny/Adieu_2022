@@ -1,4 +1,5 @@
 import type { RadioAi } from "./radioAi";
+import type { VideoMeta } from "./video";
 
 export type Answers = Record<string, string | string[]>;
 
@@ -16,4 +17,6 @@ export type ReflectionRecord = {
   olderPublicId: string | null;
   /** 봉인 때 AI가 쓴 코너 한마디·편지·흐름. 없거나 모양이 틀리면 null */
   radioAi: RadioAi | null;
+  /** 봉인 때 찾아 둔 answer12·answer13의 유튜브 영상 정보. 예전 기록에는 없다(null) */
+  videos?: Record<string, VideoMeta> | null;
 };

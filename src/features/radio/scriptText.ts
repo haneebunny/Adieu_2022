@@ -20,6 +20,8 @@ export type TextLine = {
   variants: string[];
   fallback?: string;
   requires?: string[];
+  /** 이 줄이 읽는 답. 없으면 requires를 쓴다(AI 끼어드는 말·영상 카드 자리) */
+  reads?: string[];
   when?: (c: Ctx) => boolean;
 };
 export type ListLine = { kind: "list"; id: string; listKey: string; labels: string[] };
@@ -243,6 +245,7 @@ export const CORNERS: Corner[] = [
         { requires: ["answer13"], when: (c) => !c.same("answer12", "answer13") }
       ),
       t("5-23", ['가장 좋았던 영상도, 가장 큰 영향을 준 영상도 "{answer12}". 2관왕입니다.'], {
+        reads: ["answer12", "answer13"],
         when: (c) => c.same("answer12", "answer13"),
       }),
       t(
@@ -299,6 +302,7 @@ export const CORNERS: Corner[] = [
         { requires: ["answer22"], when: (c) => !c.same("answer21", "answer22") }
       ),
       t("6-34", ['올해 시작해서 올해의 취미까지 된 "{answer21}". 초고속 승진입니다.'], {
+        reads: ["answer21", "answer22"],
         when: (c) => c.same("answer21", "answer22"),
       }),
       t("6-empty-hobby", ["취미 칸은 비어 있네요. 쉬는 것도 취미로 쳐 드리겠습니다."], {

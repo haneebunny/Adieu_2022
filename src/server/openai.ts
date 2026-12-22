@@ -53,7 +53,8 @@ export function radioAiRequest({ system, user }: RadioAiPrompt): OpenAI.Chat.Com
       { role: "user", content: user },
     ],
     response_format: { type: "json_object" },
-    max_completion_tokens: 1400,
+    // 코너 한마디 2줄·끼어드는 말 8개·편지 8줄이 한국어로 들어갈 자리
+    max_completion_tokens: 2600,
     reasoning_effort: "none",
   };
 }

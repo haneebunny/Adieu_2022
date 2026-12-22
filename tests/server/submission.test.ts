@@ -83,11 +83,20 @@ describe("submission helpers", () => {
     });
     expect(doc).not.toHaveProperty("secret");
     expect(doc.radioAi).toBeNull();
+    expect(doc.videos).toBeNull();
+  });
+  it("buildResponseDoc은 영상 정보를 videos에 담고, 비었으면 null", () => {
+    const r = validateSubmission(valid());
+    if (!r.ok) throw new Error("invalid");
+    const base = { publicId: "pid12345", songVideoId: null, previousPublicId: null, olderPublicId: null, radioAi: null, createdAt: "TS" };
+    const videos = { answer12: { id: "W6KtUOmPfN8", title: "제목", channel: "채널" } };
+    expect(buildResponseDoc(r.value, { ...base, videos }).videos).toEqual(videos);
+    expect(buildResponseDoc(r.value, { ...base, videos: {} }).videos).toBeNull();
   });
   it("buildResponseDoc은 AI 문장을 radioAi에 담는다", () => {
     const r = validateSubmission(valid());
     if (!r.ok) throw new Error("invalid");
-    const radioAi = { corners: { "1": "한마디" }, letter: ["편지"], flow: [] as string[] };
+    const radioAi = { corners: { "1": ["한마디"] }, notes: { answer2: "끼어드는 말" }, letter: ["편지"], flow: [] as string[] };
     const doc = buildResponseDoc(r.value, {
       publicId: "pid12345",
       songVideoId: null,

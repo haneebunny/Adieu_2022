@@ -1,5 +1,6 @@
 import { answerKeys, ARRAY_ANSWER_KEYS } from "./constants";
 import { sanitizeRadioAi } from "./radioAi";
+import { sanitizeVideos } from "./video";
 import type { Answers, Photos, ReflectionRecord } from "./types";
 
 export function asText(v: unknown): string {
@@ -53,5 +54,6 @@ export function toRecord(raw: Record<string, unknown>): ReflectionRecord {
     previousPublicId: stringOrNull(raw.previousPublicId),
     olderPublicId: stringOrNull(raw.olderPublicId),
     radioAi: sanitizeRadioAi(raw.radioAi),
+    videos: sanitizeVideos(raw.videos),
   };
 }

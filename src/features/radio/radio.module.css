@@ -274,6 +274,93 @@
   margin-top: 22px;
 }
 
+/* 영상 답 아래 카드: 16:9 썸네일 + 제목(나눔명조 2줄) + 채널 */
+.videoCard {
+  display: block;
+  width: 260px;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 20px auto 0;
+  padding: 8px;
+  border: 1px solid rgba(243, 230, 200, 0.22);
+  border-radius: 12px;
+  background: rgba(12, 9, 6, 0.55);
+  color: #f3e6c8;
+  text-decoration: none;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  animation: videoIn 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) 0.35s both;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.videoCard:active {
+  transform: scale(0.98);
+}
+.videoCard:focus-visible {
+  outline: 2px solid #f2c46b;
+  outline-offset: 3px;
+}
+@keyframes videoIn {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+}
+.videoThumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #1a130c;
+}
+.videoThumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.videoPlay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: rgba(7, 6, 5, 0.62);
+  border: 1px solid rgba(243, 230, 200, 0.5);
+  color: #f3e6c8;
+  font-size: 16px;
+  line-height: 44px;
+  text-align: center;
+  text-indent: 3px;
+}
+.videoMeta {
+  display: block;
+  padding: 9px 4px 2px;
+}
+.videoTitle {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #f2c46b;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.videoChannel {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: rgba(243, 230, 200, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .hint {
   position: absolute;
   left: 0;
@@ -680,7 +767,9 @@
 .reduced .cur,
 .reduced .item,
 .reduced .polaroid,
-.reduced .cornerBtn { animation: fadeIn 0.3s ease both; }
+.reduced .cornerBtn,
+.reduced .videoCard { animation: fadeIn 0.3s ease both; }
+.reduced .videoCard { transition: none; }
 .reduced .done { animation: fadeIn 0.3s ease both; }
 .reduced .badgeLit,
 .reduced .cornerLight,

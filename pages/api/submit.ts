@@ -10,12 +10,16 @@ import { generateRadioAi } from "../../src/server/radioAi";
 import { getResponseByPublicId } from "../../src/server/responses";
 import { hashSecret } from "../../src/server/secret";
 import { buildResponseDoc, idInput, songKeyword, validateSubmission } from "../../src/server/submission";
+import { lookupAnswerVideos } from "../../src/server/videoMeta";
 import { searchYouTubeVideoId } from "../../src/server/youtube";
 
 const ALREADY_EXISTS = 6;
 
-/** Vercel 함수 시간 제한. AI 문장(최대 12초)과 아이디·유튜브 검색이 함께 돈다. */
-export const config = { maxDuration: 30 };
+/**
+ * Vercel 함수 시간 제한. 영상 정보(최대 4초) 뒤에 AI 문장(최대 25초)이 돌고,
+ * 그동안 아이디·신청곡 검색이 함께 돈다. 합쳐도 30초 남짓이다.
+ */
+export const config = { maxDuration: 60 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -51,16 +55,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
-    // AI 문장은 아이디·유튜브 검색과 함께 돈다. 실패하거나 키가 없으면 null이고 봉인은 그대로 된다.
+    // 영상 정보는 아이디·신청곡 검색과 함께 먼저 찾고, AI 문장은 영상 정보를 받은 뒤 돈다.
+    // 어느 쪽이 실패하거나 키가 없어도 null(빈 값)이고 봉인은 그대로 된다.
     const aiComplete = makeOpenAiJson(process.env.OPENAI_API_KEY);
-    const [publicId, songVideoId, radioAi] = await Promise.all([
+    const videosTask = lookupAnswerVideos(s.answers, process.env.YOUTUBE_API_KEY).catch(() => ({}));
+    const [publicId, songVideoId, videos, radioAi] = await Promise.all([
       createPublicId(idInput(s), {
         complete: makeOpenAiComplete(process.env.OPENAI_API_KEY),
         isTaken: async (id) => (await getResponseByPublicId(db, id)) !== null,
       }),
       searchYouTubeVideoId(songKeyword(s.answers), process.env.YOUTUBE_API_KEY),
+      videosTask,
       aiComplete
-        ? generateRadioAi({ name: s.name, answers: s.answers, past: pastAnswers, older: olderAnswers }, aiComplete)
+        ? videosTask
+            .then((found) =>
+              generateRadioAi(
+                { name: s.name, answers: s.answers, past: pastAnswers, older: olderAnswers, videos: found },
+                aiComplete
+              )
+            )
+            .catch(() => null)
         : Promise.resolve(null),
     ]);
     const secret = await hashSecret(s.secret);
@@ -74,6 +88,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         previousPublicId,
         olderPublicId,
         radioAi,
+        videos,
         createdAt: FieldValue.serverTimestamp(),
       })
     );

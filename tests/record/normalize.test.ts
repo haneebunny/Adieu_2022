@@ -51,8 +51,15 @@ describe("toRecord", () => {
       publicId: "x",
       radioAi: { corners: { "1": " 한마디 ", "11": "버림", "2": 3 }, letter: ["편지", 1], flow: "x", secret: "s" },
     });
-    expect(r.radioAi).toEqual({ corners: { "1": "한마디" }, letter: ["편지"], flow: [] });
+    expect(r.radioAi).toEqual({ corners: { "1": ["한마디"] }, notes: {}, letter: ["편지"], flow: [] });
     expect(toRecord({ publicId: "x", radioAi: "문자열" }).radioAi).toBeNull();
     expect(toRecord({ publicId: "x", radioAi: { corners: {}, letter: [], flow: [] } }).radioAi).toBeNull();
+  });
+  it("videos는 answer12·answer13의 영상 정보만 읽는다", () => {
+    const meta = { id: "W6KtUOmPfN8", title: "제목", channel: "채널", description: "설명 https://x.y/z 끝" };
+    const r = toRecord({ publicId: "x", videos: { answer12: meta, answer1: meta, answer13: { id: "bad", title: "t" } } });
+    expect(r.videos).toEqual({ answer12: { ...meta, description: "설명 끝" } });
+    expect(toRecord({ publicId: "x" }).videos).toBeNull();
+    expect(toRecord({ publicId: "x", videos: "문자열" }).videos).toBeNull();
   });
 });

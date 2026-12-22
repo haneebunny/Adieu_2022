@@ -3,6 +3,7 @@ import { DRAFT_ID_PATTERN } from "../features/record/draft";
 import { asList, asText, normalizeAnswers } from "../features/record/normalize";
 import type { RadioAi } from "../features/record/radioAi";
 import type { Answers, Photos } from "../features/record/types";
+import type { VideoMeta } from "../features/record/video";
 import { CLOUDINARY_URL_PREFIX } from "../features/photoUpload/cloudinary";
 import { MAX_MORE, MIN_MORE } from "../features/photoUpload/uploadQueue";
 import { isRecordId } from "../features/record/recordId";
@@ -81,6 +82,8 @@ export function buildResponseDoc(
     olderPublicId: string | null;
     /** 봉인 때 AI가 쓴 라디오 문장. 실패하면 null */
     radioAi: RadioAi | null;
+    /** answer12·answer13 유튜브 영상 정보. 없으면 null */
+    videos?: Record<string, VideoMeta> | null;
     createdAt: unknown;
   }
 ): Record<string, unknown> {
@@ -95,6 +98,7 @@ export function buildResponseDoc(
     previousPublicId: extra.previousPublicId,
     olderPublicId: extra.olderPublicId,
     radioAi: extra.radioAi,
+    videos: extra.videos && Object.keys(extra.videos).length ? extra.videos : null,
     draftId: s.draftId,
     createdAt: extra.createdAt,
   };
