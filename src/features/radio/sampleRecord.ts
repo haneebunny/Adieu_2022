@@ -12,7 +12,7 @@ export const SAMPLE_ANSWERS_RAW: Record<string, unknown> = {
   answer6: "민지",
   answer7: "옆자리 동료",
   answer8: "고등학교 친구",
-  answer9: ["엄마", "민지", "수현"],
+  answer9: ["엄마", "민지", "수현", "옆자리 동료", "팀장님"],
   answer10: "밤산책 - 새벽 노래",
   answer11: ["윤슬밴드 - 여름 끝", "구름섬 - 첫눈", "밤산책 - 새벽 노래"],
   answer12: "고양이 영상",
@@ -27,6 +27,8 @@ export const SAMPLE_ANSWERS_RAW: Record<string, unknown> = {
   answer21: "러닝",
   answer22: "도자기",
   answer23: "서핑",
+  answer24:
+    "다 잘하려고 애쓰지 않아도 하루는 굴러간다는 걸 알게 됐어. 작년엔 쉬는 날에도 뭔가 해야 할 것 같았는데, 올해는 그냥 걷는 날도 괜찮았어. 그리고 힘들 때 먼저 연락하는 게 생각보다 어렵지 않더라.",
 };
 
 /** 2025 형식: 배열이 JSON 문자열로 저장돼 있다. */

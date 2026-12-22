@@ -65,14 +65,6 @@ export function songKeyword(answers: Answers): string {
   return asText(answers.answer10) || asList(answers.answer11)[0] || "";
 }
 
-export function idInput(s: CleanSubmission) {
-  return {
-    name: s.name,
-    soulFood: asText(s.answers.answer19),
-    otherAnswers: ["answer1", "answer2", "answer4", "answer5"].map((k) => asText(s.answers[k])).filter(Boolean),
-  };
-}
-
 export function buildResponseDoc(
   s: CleanSubmission,
   extra: {

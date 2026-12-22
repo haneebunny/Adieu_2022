@@ -76,6 +76,26 @@ describe("buildRadioAiPrompt", () => {
     expect(p.user).not.toMatch(/http|youtu\.be|W6KtUOmPfN8/);
   });
 
+  it("'없다'는 답은 인용하지 않게 표시하고, notes 키에서 뺀다", () => {
+    const answers = normalizeAnswers({ ...SAMPLE_ANSWERS_RAW, answer7: "없는 것 같아...", answer9: ["엄마", "없음"] });
+    const p = buildRadioAiPrompt(input({ answers }));
+    expect(p.user).toContain("- answer7 · 생각지도 못한 관심을 준 사람: (없다고 답했어요)");
+    expect(p.user).not.toContain("없는 것 같아");
+    expect(p.user).toContain('- answer9 · 고마운 사람들: "엄마"');
+    expect(p.user).not.toContain('"없음"');
+    expect(p.user).not.toMatch(/notes에 쓸 수 있는 키:.*answer7,/);
+    expect(p.system).toContain("(없다고 답했어요)");
+  });
+
+  it("answer24는 편지에서 답하게 하고 notes 키로는 주지 않는다", () => {
+    const p = buildRadioAiPrompt(input());
+    expect(p.user).toContain("- answer24 · 올해 깨달은 것 / 작년과 달라진 점:");
+    expect(p.user).not.toMatch(/notes에 쓸 수 있는 키:.*answer24/);
+    expect(p.user).toContain("answer24(올해 깨달은 것)에 다정하게 답하는 줄");
+    expect(p.system).toContain("가르치려 들지 않고");
+    expect(parseRadioAi(JSON.stringify({ notes: { answer24: "x", answer2: "y" } }))!.notes).toEqual({ answer2: "y" });
+  });
+
   it("끼어드는 말(notes)을 답 키로 요청하고, 답이 있는 키만 알려 준다", () => {
     const answers = normalizeAnswers({ ...SAMPLE_ANSWERS_RAW, answer20: "" });
     const p = buildRadioAiPrompt(input({ answers }));
@@ -103,10 +123,10 @@ describe("buildRadioAiPrompt", () => {
 
   it("2026 질문마다 뜻이 있다", () => {
     const p = buildRadioAiPrompt(input());
-    // 모든 답이 채워진 견본이므로 23개 질문의 답이 모두 들어간다
-    expect(QUESTIONS.length).toBe(23);
+    // 모든 답이 채워진 견본이므로 24개 질문의 답이 모두 들어간다
+    expect(QUESTIONS.length).toBe(24);
     const answered = p.user.split("\n").filter((l) => l.startsWith("- "));
-    expect(answered.length).toBe(23);
+    expect(answered.length).toBe(24);
   });
 
   it("지난 기록이 없으면 8코너와 flow를 쓰지 말라고 한다", () => {

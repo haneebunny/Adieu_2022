@@ -79,10 +79,14 @@ describe("splitQuotes", () => {
 });
 
 describe("skyFromAnswers", () => {
-  const answers = { answer1: "버텼다", answer2: "  ", answer3: [], answer4: ["엄마"], answer10: "곡", name: "지우", answer24: "x" };
+  const answers = { answer1: "버텼다", answer2: "  ", answer3: [], answer4: ["엄마"], answer10: "곡", name: "지우", answer25: "x" };
 
   it("빈 답(공백 문자열, 빈 배열)과 범위 밖 키를 건너뛴다", () => {
     expect(Object.keys(skyFromAnswers(answers))).toEqual(["answer1", "answer4", "answer10"]);
+  });
+
+  it("마지막 질문(answer24)까지 하늘에 넣는다(ANSWER_COUNT)", () => {
+    expect(Object.keys(skyFromAnswers({ answer24: "알게 된 것" }))).toEqual(["answer24"]);
   });
 
   it("숫자 순서대로 skyPointFor로 쌓는다", () => {
@@ -154,6 +158,12 @@ describe("lightStyleFor", () => {
     expect(lightStyleFor("3-6")).toBe("dim");
     ["3-2", "3-3", "3-4", "3-5", "3-7"].forEach((id) => expect(lightStyleFor(id)).toBe("warm"));
     ["3-1", "3-8", "3-empty", "1-3", "2-4-0", "4-player", "13-2"].forEach((id) => expect(lightStyleFor(id)).toBe("normal"));
+  });
+  it("고마운 사람 차트의 순위 칸은 warm, 소개·뜸·맺음과 '없는' 줄은 normal", () => {
+    ["3-7-rank-5", "3-7-rank-2", "3-7-rank-1"].forEach((id) => expect(lightStyleFor(id)).toBe("warm"));
+    ["3-7-intro", "3-7-drumroll", "3-7-outro", "3-5-none", "3-6-none", "3-7-rank-x"].forEach((id) =>
+      expect(lightStyleFor(id)).toBe("normal")
+    );
   });
 });
 

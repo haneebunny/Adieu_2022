@@ -3,13 +3,13 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "../../src/server/firebaseAdmin";
 import { normalizeAnswers } from "../../src/features/record/normalize";
 import type { Answers } from "../../src/features/record/types";
-import { makeOpenAiComplete, makeOpenAiJson } from "../../src/server/openai";
+import { makeOpenAiJson } from "../../src/server/openai";
 import { checkOlderRecord, checkPastRecord, toCandidate } from "../../src/server/pastRecord";
 import { createPublicId } from "../../src/server/publicId";
 import { generateRadioAi } from "../../src/server/radioAi";
 import { getResponseByPublicId } from "../../src/server/responses";
 import { hashSecret } from "../../src/server/secret";
-import { buildResponseDoc, idInput, songKeyword, validateSubmission } from "../../src/server/submission";
+import { buildResponseDoc, songKeyword, validateSubmission } from "../../src/server/submission";
 import { lookupAnswerVideos } from "../../src/server/videoMeta";
 import { searchYouTubeVideoId } from "../../src/server/youtube";
 
@@ -55,15 +55,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
-    // 영상 정보는 아이디·신청곡 검색과 함께 먼저 찾고, AI 문장은 영상 정보를 받은 뒤 돈다.
+    // 영상 정보는 아이디 만들기·신청곡 검색과 함께 먼저 찾고, AI 문장은 영상 정보를 받은 뒤 돈다.
     // 어느 쪽이 실패하거나 키가 없어도 null(빈 값)이고 봉인은 그대로 된다.
     const aiComplete = makeOpenAiJson(process.env.OPENAI_API_KEY);
     const videosTask = lookupAnswerVideos(s.answers, process.env.YOUTUBE_API_KEY).catch(() => ({}));
     const [publicId, songVideoId, videos, radioAi] = await Promise.all([
-      createPublicId(idInput(s), {
-        complete: makeOpenAiComplete(process.env.OPENAI_API_KEY),
-        isTaken: async (id) => (await getResponseByPublicId(db, id)) !== null,
-      }),
+      // 결과 아이디는 AI 없이 형용사+명사+4자리로 만든다
+      createPublicId({ isTaken: async (id) => (await getResponseByPublicId(db, id)) !== null }),
       searchYouTubeVideoId(songKeyword(s.answers), process.env.YOUTUBE_API_KEY),
       videosTask,
       aiComplete

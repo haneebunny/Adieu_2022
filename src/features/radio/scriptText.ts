@@ -8,6 +8,8 @@ export type Ctx = {
   list(key: string): string[];
   isEmpty(key: string): boolean;
   same(a: string, b: string): boolean;
+  /** 적긴 했지만 "없는 것 같아", "딱히" 같은 답이다(isEmpty도 참) */
+  saidNone(key: string): boolean;
   /** 2025 기록(1년 전)이 있다 */
   hasPast: boolean;
   /** 2024 기록(2년 전)이 있다 */
@@ -22,13 +24,23 @@ export type TextLine = {
   requires?: string[];
   /** 이 줄이 읽는 답. 없으면 requires를 쓴다(AI 끼어드는 말·영상 카드 자리) */
   reads?: string[];
+  /**
+   * 목록 변수(답 목록, overlap 등). 항목이 2개 이상이면 listVariants(목록을 뺀 소개말)를 쓰고
+   * 항목은 줄 아래 세로 목록(items)으로 보여 준다. 1개면 variants 그대로 문장 안에 읽는다.
+   */
+  itemsKey?: string;
+  listVariants?: string[];
   when?: (c: Ctx) => boolean;
 };
 export type ListLine = { kind: "list"; id: string; listKey: string; labels: string[] };
+/** 「고마운 사람 차트」: 아래 순위부터 한 줄씩 거꾸로 부르고 1위 앞에서 뜸을 들인다 */
+export type RankLine = { kind: "rank"; id: string; listKey: string };
+/** 긴 답 하나를 1~2문장씩 나눠 그대로 읽는다(소개 → 조각들 → 맺음). 9코너 「올해 알게 된 것」 */
+export type ReadAloudLine = { kind: "readAloud"; id: string; key: string };
 export type PlayerLine = { kind: "player"; id: string };
 export type ShareLine = { kind: "share"; id: string };
 export type CompareLine = { kind: "compare"; id: string };
-export type ScriptLine = TextLine | ListLine | PlayerLine | ShareLine | CompareLine;
+export type ScriptLine = TextLine | ListLine | RankLine | ReadAloudLine | PlayerLine | ShareLine | CompareLine;
 
 export type Corner = {
   id: number;
@@ -155,6 +167,9 @@ export const CORNERS: Corner[] = [
         ],
         { requires: ["answer5"] }
       ),
+      t("3-3-none", ["올해 가장 큰 영향을 준 사람은 한 명 꼽기 어려우셨나 봐요. 그 자리는 {name} 님 본인으로 해 두죠."], {
+        when: (c) => c.saidNone("answer5"),
+      }),
       t(
         "3-4",
         [
@@ -163,6 +178,9 @@ export const CORNERS: Corner[] = [
         ],
         { requires: ["answer6"] }
       ),
+      t("3-4-none", ["올해 새로 친해진 사람은 없었다고 하네요. 새 얼굴은 내년 몫으로 남겨 두죠."], {
+        when: (c) => c.saidNone("answer6"),
+      }),
       t(
         "3-5",
         [
@@ -171,6 +189,9 @@ export const CORNERS: Corner[] = [
         ],
         { requires: ["answer7"] }
       ),
+      t("3-5-none", ["생각지도 못한 관심은 올해는 조용했나 봐요. 그런 해도 있죠."], {
+        when: (c) => c.saidNone("answer7"),
+      }),
       t(
         "3-6",
         [
@@ -179,14 +200,10 @@ export const CORNERS: Corner[] = [
         ],
         { requires: ["answer8"] }
       ),
-      t(
-        "3-7",
-        [
-          "마지막으로 고마운 사람들입니다. {answer9|나열}. {name} 님을 대신해 인사드립니다. 고맙습니다.",
-          "고마운 이름들, 한 번에 부릅니다. {answer9|나열}. 고맙다는 말은 본인이 직접 하셔도 좋습니다.",
-        ],
-        { requires: ["answer9"] }
-      ),
+      t("3-6-none", ["연락하고 싶었는데 못 한 사람은 없다고 하셨어요. 마음에 걸린 이름 없이 한 해를 닫는 것도 복이죠."], {
+        when: (c) => c.saidNone("answer8"),
+      }),
+      { kind: "rank", id: "3-7", listKey: "answer9" },
     ],
   },
   {
@@ -213,7 +230,11 @@ export const CORNERS: Corner[] = [
           "함께 신청해 주신 곡도 소개합니다. {answer11|나열}.",
           "올해의 플레이리스트에는 이런 곡도 있었습니다. {answer11|나열}.",
         ],
-        { requires: ["answer11"] }
+        {
+          requires: ["answer11"],
+          itemsKey: "answer11",
+          listVariants: ["함께 신청해 주신 곡도 소개합니다.", "올해의 플레이리스트에는 이런 곡들도 있었습니다."],
+        }
       ),
       t(
         "4-5",
@@ -459,6 +480,7 @@ export const CORNERS: Corner[] = [
         ["방금 읽은 예보가 맞았는지도 그때 같이 확인하죠.", "내년 계획은 지켜도 좋고 안 지켜도 좋습니다. 어느 쪽이든 들려만 주세요."],
         { when: (c) => !c.hasPast && !c.hasOlder }
       ),
+      { kind: "readAloud", id: "9-learn", key: "answer24" },
       t("9-8", [
         "지금까지 Adieu FM이었습니다. {name} 님, 2026년 수고 많으셨습니다.",
         "2026년 방송은 여기까지입니다. {name} 님, 안녕히, 그리고 내년에 또.",
@@ -467,6 +489,35 @@ export const CORNERS: Corner[] = [
     ],
   },
 ];
+
+/** 「고마운 사람 차트」 문구. 사람에 대해 답에 없는 말은 하지 않는다. */
+export const THANKS = {
+  /** 이름이 하나뿐이면 차트 없이 한 줄 */
+  single: [
+    '마지막으로 고마운 사람, "{answer9}". {name} 님을 대신해 인사드립니다. 고맙습니다.',
+    '고마운 사람으로 "{answer9}", 이렇게 적어 주셨어요. 고맙다는 말은 본인이 직접 하셔도 좋습니다.',
+  ],
+  intro: [
+    "이번엔 {name} 님이 뽑은 올해의 고마운 사람 차트입니다. {count}위부터 거꾸로 올라갑니다.",
+    "이어서 고마운 사람 차트, 카운트다운으로 갑니다. {count}위부터 부를게요.",
+  ],
+  /** 순위 옆 짧은 말. 순위마다 맞는 것만 고른다 */
+  asides: {
+    4: ["한 계단만 더 올라가면 시상대입니다."],
+    3: ["시상대 입성입니다. 동메달 걸어 드릴게요."],
+    2: ["1위와는 종이 한 장 차이예요."],
+    any: ["차트에 이름이 오른 것만으로도 대단한 일이죠.", "이 이름에서 박수가 조금 길어집니다.", "고마운 마음엔 원래 등수가 없지만, 방송이니까요."],
+  } as Record<string, string[]>,
+  drumroll: ["그리고… 대망의 1위는!", "이제 한 자리 남았습니다. 대망의 1위는!"],
+  first: ["축하드립니다. 올해 {name} 님이 가장 먼저 떠올린 고마운 이름입니다.", "축하드립니다. 올해 {name} 님의 고마운 사람 1위입니다."],
+  outro: ["고맙다는 말은 오늘 밤 직접 전해 보셔도 좋겠습니다.", "차트는 여기까지입니다. 이 이름들, 내년에도 자주 불러 주세요."],
+};
+
+/** 「올해 알게 된 것」(answer24) 앞뒤 말 */
+export const LEARN = {
+  lead: "끝으로, {name} 님이 올해 알게 된 것입니다.",
+  close: "이 문장은 내년 이맘때 다시 꺼내 읽어 드리겠습니다.",
+};
 
 /** 「1년 전 오늘」 비교 문장. 대본 파일의 조건별 표를 따른다. */
 export function pastComparisonLines(c: Ctx): TextLine[] {
@@ -508,12 +559,25 @@ export function pastComparisonLines(c: Ctx): TextLine[] {
 
   if (c.list("past.answer11").length > 0) {
     if (c.list("overlap").length > 0)
-      lines.push(t("8-top3-same", ["작년에도 올해도 목록에 있는 곡이 있습니다. {overlap|나열}. 2년째 자리 지키는 중이에요."]));
+      lines.push(
+        t("8-top3-same", ["작년에도 올해도 목록에 있는 곡이 있습니다. {overlap|나열}. 2년째 자리 지키는 중이에요."], {
+          itemsKey: "overlap",
+          listVariants: ["작년에도 올해도 목록에 있는 곡들입니다. 2년째 자리 지키는 중이에요."],
+        })
+      );
     else if (c.list("answer11").length > 0)
-      lines.push(t("8-top3-diff", ["작년의 노래 목록은 {past.answer11|나열}. 올해는 싹 바뀌었네요. 귀가 부지런하셨습니다."]));
+      lines.push(
+        t("8-top3-diff", ["작년의 노래 목록은 {past.answer11|나열}. 올해는 싹 바뀌었네요. 귀가 부지런하셨습니다."], {
+          itemsKey: "past.answer11",
+          listVariants: ["작년의 노래 목록입니다. 올해는 싹 바뀌었네요. 귀가 부지런하셨습니다."],
+        })
+      );
     else
       lines.push(
-        t("8-top3-past", ["작년에 즐겨 들은 곡들입니다. {past.answer11|나열}. 오랜만에 한 번 틀어 보시는 건 어때요?"])
+        t("8-top3-past", ["작년에 즐겨 들은 곡입니다. {past.answer11|나열}. 오랜만에 한 번 틀어 보시는 건 어때요?"], {
+          itemsKey: "past.answer11",
+          listVariants: ["작년에 즐겨 들은 곡들입니다. 오랜만에 한 번 틀어 보시는 건 어때요?"],
+        })
       );
   }
 

@@ -1,4 +1,5 @@
 import { skyPointFor, SkyMap } from "../journal/sky/skyStore";
+import { ANSWER_COUNT } from "../record/constants";
 import type { Segment } from "./radioScript";
 
 /** 한 번 탭에 보이는 단위. 목록 묶음(2-4-0, 2-4-1 …)만 여러 segment를 가진다. */
@@ -56,7 +57,7 @@ const hasAnswer = (v: unknown): boolean =>
 /** 기록의 답으로 하늘을 다시 만든다. 기기에 저장된 빛이 아니라서 공유받은 친구도 같은 하늘을 본다. */
 export function skyFromAnswers(answers: Record<string, unknown>): SkyMap {
   const map: SkyMap = {};
-  for (let i = 1; i <= 23; i++) {
+  for (let i = 1; i <= ANSWER_COUNT; i++) {
     const key = `answer${i}`;
     if (answers && hasAnswer(answers[key])) map[key] = skyPointFor(key, map);
   }
@@ -78,7 +79,8 @@ export function photoPlan(
 
 export function lightStyleFor(segmentId: string): "normal" | "warm" | "dim" {
   if (segmentId === "3-6") return "dim";
-  if (/^3-[2-7]$/.test(segmentId)) return "warm";
+  // 안부 이름 줄과 「고마운 사람 차트」의 순위 칸(3-7-rank-N)
+  if (/^3-[2-7]$/.test(segmentId) || /^3-7-rank-\d+$/.test(segmentId)) return "warm";
   return "normal";
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildResponseDoc, idInput, songKeyword, validateSubmission } from "../../src/server/submission";
+import { buildResponseDoc, songKeyword, validateSubmission } from "../../src/server/submission";
 
 const url = (n: string) => `https://res.cloudinary.com/dhui5qhc7/image/upload/v1/adieu/2026/d/${n}.jpg`;
 const valid = () => ({
@@ -52,11 +52,6 @@ describe("submission helpers", () => {
     const r = validateSubmission(valid());
     if (!r.ok) throw new Error("invalid");
     expect(songKeyword(r.value.answers)).toBe("윤슬밴드 - 여름 끝");
-  });
-  it("idInput은 소울푸드로 answer19를 쓴다", () => {
-    const r = validateSubmission(valid());
-    if (!r.ok) throw new Error("invalid");
-    expect(idInput(r.value).soulFood).toBe("떡볶이");
   });
   it("buildResponseDoc은 2026 필드를 채운다", () => {
     const r = validateSubmission(valid());

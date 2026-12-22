@@ -26,6 +26,7 @@ export default function VideoCard({ id, title, channel, active, onOpen }: Props)
       data-video={id}
       onClick={(e) => {
         e.stopPropagation();
+        e.currentTarget.blur(); // 돌아와서 Space/Enter로 계속 넘길 수 있게
         onOpen();
       }}
     >

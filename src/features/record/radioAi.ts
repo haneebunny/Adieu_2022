@@ -19,6 +19,7 @@ export const RADIO_AI_MAX_NOTES = 8;
 export const RADIO_AI_MAX_LETTER = 8;
 export const RADIO_AI_MAX_FLOW = 5;
 const CORNER_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+/** answer24(올해 깨달은 것)는 대본이 통째로 읽으므로 끼어드는 말을 받지 않는다 */
 export const NOTE_KEY = /^answer([1-9]|1[0-9]|2[0-3])$/;
 const SENTENCE_END = /[.!?…。」』)~]/;
 

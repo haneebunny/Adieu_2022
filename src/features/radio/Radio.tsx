@@ -10,6 +10,7 @@ import { CORNER_TITLES } from "./scriptText";
 import VideoCard from "./VideoCard";
 import styles from "./radio.module.css";
 import { useReducedMotion } from "../journal/ink/hooks";
+import { SITE_URL } from "../meta/SiteMeta";
 import { PHOTO_CHAPTER } from "../journal/questions";
 import { flyToSky } from "../journal/sky/evaporate";
 import { skyPointFor, SkyMap } from "../journal/sky/skyStore";
@@ -299,7 +300,8 @@ export default function Radio({ record: given, past, older = null, bgmDebug }: P
 
   const share = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const url = window.location.href;
+    // 긴 배포 주소로 들어온 사람도 짧은 대표 주소로 공유한다
+    const url = `${SITE_URL}/river/ending_credit/${encodeURIComponent(record.publicId)}`;
     try {
       if (navigator.share) await navigator.share({ title: "Adieu FM", url });
       else {
@@ -340,12 +342,33 @@ export default function Radio({ record: given, past, older = null, bgmDebug }: P
       );
     }
     if (s.kind !== "line") return null;
+    if (s.rank) {
+      const first = s.rank.n === 1;
+      return (
+        <div className={cx(styles.rank, first && styles.rankFirst)}>
+          <p className={styles.rankLabel}>{s.rank.n}위</p>
+          <p data-seg={s.id} className={styles.rankName} aria-label={`${s.rank.n}위, ${s.rank.name}`}>
+            {first ? `「${s.rank.name}」` : s.rank.name}
+          </p>
+          {s.rank.aside && <p className={styles.rankAside}>{s.rank.aside}</p>}
+        </div>
+      );
+    }
     const video = s.video;
     return (
       <>
         <p data-seg={s.id} className={styles.line}>
-          <Quoted text={s.text} />
+          {s.quoted ? <span className={styles.quote}>{s.text}</span> : <Quoted text={s.text} />}
         </p>
+        {s.items && (
+          <ul className={styles.items}>
+            {s.items.map((item, k) => (
+              <li key={k} className={styles.item} style={{ animationDelay: `${reduced ? 0 : 350 + k * 300}ms` }}>
+                <span className={styles.quote}>{item}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         {video && (
           <VideoCard
             id={video.id}
