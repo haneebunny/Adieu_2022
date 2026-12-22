@@ -18,6 +18,7 @@ import { skyPointFor, SkyMap } from "../journal/sky/skyStore";
 import { asText } from "../record/normalize";
 import { endingCreditHref } from "../record/recordId";
 import type { Answers, ReflectionRecord } from "../record/types";
+import KeepsakeCard from "./KeepsakeCard";
 import { extractYouTubeId, isVideoId, VIDEO_ANSWER_KEYS, VideoMeta } from "../record/video";
 
 type Props = {
@@ -515,6 +516,8 @@ export default function Radio({ record: given, past, older = null, bgmDebug }: P
     );
     return out;
   }, [answerSky, arrived]);
+  /** 방송 중에 생긴 빛 자리(기념 카드용) */
+  const broadcastPoints = useMemo(() => Object.keys(arrived).map((k) => arrived[k]), [arrived]);
 
   // 영상을 열면 배경음을 끈다(두 소리가 겹치지 않게). 다시 켜는 건 🔊 버튼.
   const openVideo = () => {
@@ -773,7 +776,6 @@ export default function Radio({ record: given, past, older = null, bgmDebug }: P
           )}
         >
           <div className={styles.doneInner}>
-            {/* 맨 위 자리: 기념 카드(④)가 여기에 붙는다 */}
             <button
               type="button"
               className={cx(styles.button, styles.restart)}
@@ -841,6 +843,8 @@ export default function Radio({ record: given, past, older = null, bgmDebug }: P
               </button>
               <i ref={lastLightRef} className={styles.lastLight} aria-hidden />
             </div>
+            {/* 기념 카드는 공유 버튼 아래: 공유 버튼과 마지막 빛이 끝 화면 첫 화면 안에 남게 */}
+            <KeepsakeCard record={record} skyPoints={broadcastPoints} />
             {pastLinks.length > 0 && (
               <div className={styles.pastLinks}>
                 {pastLinks.map((p) => (
