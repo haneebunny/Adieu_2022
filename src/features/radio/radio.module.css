@@ -35,20 +35,42 @@
   position: absolute;
   width: 0;
   height: 0;
-  transition: transform 2.8s cubic-bezier(0.45, 0, 0.75, 0.3), opacity 2.4s ease-in;
+  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.6s ease;
 }
 .lightDim {
   opacity: 0.35;
 }
-.skyGone .lightWrap {
-  transform: translate3d(0, -220px, 0);
+/* 정하는 중: 숨긴 채 움직이지 않는다(공유 친구에게 빛이 한 번 번쩍이지 않게) */
+.sky_hold .lightWrap {
   opacity: 0;
+  transition: none;
 }
-.skyReduced .lightWrap {
-  transition: opacity 0.6s;
+/* 시작 연출 전: 화면 밖에 숨어 있다 */
+.sky_away .lightWrap {
+  opacity: 0;
+  transform: translate3d(var(--ax), var(--ay), 0);
+  transition: none;
 }
-.skyReduced.skyGone .lightWrap {
+/* 「방송 듣기」 뒤: 화면 밖에서 하늘 자리로 모여든다 */
+.sky_gather .lightWrap {
+  transition: transform 1.25s cubic-bezier(0.2, 0.7, 0.3, 1) var(--gd), opacity 0.5s ease var(--gd);
+}
+/* 방송 종료: 하나씩 꺼지며 조금 흩어진다 */
+.sky_gone .lightWrap {
+  transform: translate3d(var(--sx), var(--sy), 0);
+  opacity: 0;
+  transition: transform 1.5s cubic-bezier(0.3, 0.5, 0.4, 1) var(--sd), opacity 0.9s ease-in var(--sd);
+}
+.skyReduced .lightWrap,
+.skyReduced.sky_gather .lightWrap,
+.skyReduced.sky_gone .lightWrap {
   transform: none;
+  transition: opacity 0.3s ease;
+}
+.skyReduced.sky_hold .lightWrap,
+.skyReduced.sky_away .lightWrap {
+  transform: none;
+  transition: none;
 }
 .sky .warmStar {
   width: 8px;
@@ -67,6 +89,38 @@
 }
 .amberOn {
   opacity: 0.25;
+}
+/* 편지 낭독: 하늘이 숨을 죽인다 */
+.hush {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #070605;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.hushOn {
+  opacity: 0.72;
+}
+/* 방송 종료: 완전한 어둠 */
+.dark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #070605;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.darkOn {
+  opacity: 1;
+}
+/* 편지가 모여 된 빛: 하늘에서 가장 크다(warm 8px보다 크게) */
+.sky .bigStar {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  background: #fffbe6;
+  box-shadow: 0 0 18px 8px rgba(255, 214, 120, 0.75), 0 0 46px 18px rgba(255, 170, 70, 0.3);
 }
 
 /* ---------- 위쪽 막대 ---------- */
@@ -90,6 +144,7 @@
   opacity: 1;
 }
 .brand {
+  transition: opacity 1.2s ease;
   font-family: "Nanum Myeongjo", serif;
   font-weight: 700;
   font-size: 15px;
@@ -101,12 +156,20 @@
   color: #ffcc66;
   font-weight: 800;
 }
-.cornerTag {
+/* 코너 표시 + 주파수 다이얼 */
+.cornerBar {
   position: absolute;
   top: 50px;
   left: 0;
   right: 0;
   z-index: 10;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+.cornerBarOff {
+  opacity: 0;
+}
+.cornerTag {
   margin: 0;
   text-align: center;
   font-size: 12px;
@@ -115,6 +178,57 @@
   text-shadow: 0 0 10px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9);
   pointer-events: none;
   animation: fadeIn 0.9s ease both;
+}
+
+/* 브리지 때 코너 태그가 한 번 깜빡인다 */
+.tagBlink {
+  display: inline-block;
+  animation: tagBlink 0.7s ease 0.5s 1 both;
+}
+@keyframes tagBlink {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.2; }
+}
+.dial {
+  position: relative;
+  height: 9px;
+  margin: 7px auto 0;
+}
+.dial::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 4px;
+  height: 1px;
+  background: rgba(243, 230, 200, 0.12);
+}
+.tick {
+  position: absolute;
+  top: 2px;
+  width: 1px;
+  height: 5px;
+  margin-left: -0.5px;
+  background: rgba(243, 230, 200, 0.26);
+}
+.needle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 9px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: rgba(242, 196, 107, 0.75);
+  box-shadow: 0 0 5px rgba(255, 190, 90, 0.45);
+  transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+/* 편지 낭독 중에는 ON AIR만 남는다 */
+.letterMode .brand {
+  opacity: 0.22;
+}
+.letterMode .cornerBar {
+  opacity: 0.4;
 }
 
 /* ON AIR 배지: 회색 바탕 위에 빨간 배지를 겹쳐 opacity로만 켜고 끈다 */
@@ -162,7 +276,7 @@
 
 .stage {
   position: absolute;
-  top: 92px;
+  top: 96px;
   left: 0;
   right: 0;
   bottom: 72px;
@@ -202,6 +316,37 @@
 }
 @keyframes fadeIn {
   from { opacity: 0; }
+}
+
+/* 코너 사이 "잠시 후": 지나가면 남지 않는다(.prev 없음) */
+.beat.bridgeBeat {
+  padding: 0 40px;
+}
+.bridge {
+  margin: 0 auto;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: rgba(243, 230, 200, 0.66);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
+  word-break: keep-all;
+}
+/* 편지 낭독: 줄이 차례로 쌓인다(나눔명조). 최근 4줄만 또렷하다. */
+.beat.letterBeat {
+  margin-bottom: 18px;
+  text-align: left;
+}
+.letterBeat .line {
+  max-width: 320px;
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.85;
+}
+.letterKeep {
+  opacity: 0.92;
+}
+.letterOld {
+  opacity: 0.16;
 }
 
 .line {
@@ -527,6 +672,14 @@
 .introBrand b {
   color: #ffcc66;
 }
+/* 주파수가 아직 맞지 않은 숫자(회색) → 맞으면 금색 */
+.introBrand .freq {
+  color: rgba(243, 230, 200, 0.42);
+}
+.freq,
+.freqLocked {
+  font-variant-numeric: tabular-nums;
+}
 .introFrom {
   margin: 12px 0 0;
   font-size: 15px;
@@ -546,9 +699,54 @@
 }
 .introButton {
   margin-top: 36px;
+  transition: opacity 0.4s ease;
+}
+.introButtonOff {
+  opacity: 0;
+  pointer-events: none;
 }
 .restart {
   margin-bottom: 30px;
+}
+
+/* ---------- 방송 종료 ---------- */
+
+.signoff {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 6vh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1s ease 0.3s;
+}
+.signoffOn {
+  opacity: 1;
+}
+.signLight {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fffbe6;
+  box-shadow: 0 0 14px 6px rgba(255, 220, 130, 0.7), 0 0 34px 12px rgba(255, 190, 80, 0.25);
+  transition: transform 0.9s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.signText {
+  margin: 26px 0 0;
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.32em;
+  color: rgba(243, 230, 200, 0.78);
+  transition: opacity 0.6s ease;
+}
+.signoffLand .signText {
+  opacity: 0;
 }
 
 /* ---------- 끝난 뒤(코너 빛) ---------- */
@@ -560,6 +758,19 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   animation: fadeIn 1.2s ease 1.1s both;
+}
+/* 방송 종료 뒤: 빛이 내려앉은 다음 아래에서 번져 올라온다 */
+.doneRise {
+  animation: doneRise 1s cubic-bezier(0.22, 0.61, 0.36, 1) 0.8s both;
+}
+@keyframes doneRise {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+}
+.doneQuick {
+  animation: fadeIn 0.6s ease both;
+}
+.doneInert {
+  pointer-events: none;
 }
 .doneInner {
   min-height: 100%;
@@ -835,6 +1046,10 @@
 .reduced .videoCard { animation: fadeIn 0.3s ease both; }
 .reduced .videoCard { transition: none; }
 .reduced .done { animation: fadeIn 0.3s ease both; }
+.reduced .tagBlink { animation: none; }
+.reduced .needle,
+.reduced .signLight { transition: none; }
+.reduced .signoff { transition-duration: 0.3s; transition-delay: 0s; }
 .reduced .badgeLit,
 .reduced .cornerLight,
 .reduced .lastLight { animation: none; }
@@ -844,5 +1059,10 @@
 .reduced .hint,
 .reduced .badgeLitWrap,
 .reduced .amber,
+.reduced .hush,
+.reduced .dark,
+.reduced .brand,
+.reduced .cornerBar,
+.reduced .introButton,
 .reduced .intro,
 .reduced .stage { transition-duration: 0.3s; }

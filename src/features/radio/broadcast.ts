@@ -2,8 +2,11 @@ import { skyPointFor, SkyMap } from "../journal/sky/skyStore";
 import { ANSWER_COUNT } from "../record/constants";
 import type { Segment } from "./radioScript";
 
-/** 한 번 탭에 보이는 단위. 목록 묶음(2-4-0, 2-4-1 …)만 여러 segment를 가진다. */
-export type Beat = { corner: number; segments: Segment[] };
+/**
+ * 한 번 탭에 보이는 단위. 목록 묶음(2-4-0, 2-4-1 …)만 여러 segment를 가진다.
+ * bridge가 있으면 코너 사이 "잠시 후" Beat다(segments는 비어 있고, corner는 다음 코너). drama.withBridges가 만든다.
+ */
+export type Beat = { corner: number; segments: Segment[]; bridge?: string };
 
 const LIST_ID = /^(\d+-\d+)-\d+$/;
 const listGroup = (s: Segment): string | null => {
