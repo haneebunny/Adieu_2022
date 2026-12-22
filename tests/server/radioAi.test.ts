@@ -3,7 +3,7 @@ import { QUESTIONS } from "../../src/features/journal/questions";
 import { clipLine, sanitizeRadioAi } from "../../src/features/record/radioAi";
 import { normalizeAnswers } from "../../src/features/record/normalize";
 import { SAMPLE_ANSWERS_RAW, SAMPLE_OLDER_RAW, SAMPLE_PAST_RAW } from "../../src/features/radio/sampleRecord";
-import { buildRadioAiPrompt, generateRadioAi, parseRadioAi, RadioAiInput } from "../../src/server/radioAi";
+import { buildRadioAiPrompt, countFragments, dropFragments, generateRadioAi, isFragment, parseRadioAi, RadioAiInput } from "../../src/server/radioAi";
 import { validateSubmission } from "../../src/server/submission";
 
 const url = (n: string) => `https://res.cloudinary.com/dhui5qhc7/image/upload/v1/adieu/2026/d/${n}.jpg`;
@@ -288,8 +288,8 @@ describe("generateRadioAi", () => {
   });
 
   it("지난 기록이 없어도 끼어드는 말만 있으면 쓴다", async () => {
-    const r = await generateRadioAi(input(), async () => JSON.stringify({ notes: { answer2: "행운" }, flow: ["흐름"] }));
-    expect(r).toEqual({ corners: {}, notes: { answer2: "행운" }, letter: [], flow: [] });
+    const r = await generateRadioAi(input(), async () => JSON.stringify({ notes: { answer2: "행운이네요." }, flow: ["흐름입니다."] }));
+    expect(r).toEqual({ corners: {}, notes: { answer2: "행운이네요." }, letter: [], flow: [] });
   });
 
   it("지난 기록이 없으면 flow는 비운다", async () => {
@@ -348,5 +348,33 @@ describe("radioAiRequest", () => {
     expect(req.reasoning_effort).toBe("none");
     expect(req.response_format).toEqual({ type: "json_object" });
     expect(RADIO_AI_TIMEOUT_MS).toBe(25000);
+  });
+});
+
+describe("끊긴 문장 거르기", () => {
+  it("문장부호 없이 끝나거나 너무 짧으면 끊긴 줄", () => {
+    expect(isFragment("가장 자주 연락한 사람이")).toBe(true);
+    expect(isFragment("아일릿의")).toBe(true);
+    expect(isFragment("이루리")).toBe(true);
+    expect(isFragment("제목부터 인사성이 밝습니다.")).toBe(false);
+    expect(isFragment('많이 들은 노래가 "이제 안녕!"')).toBe(false);
+  });
+
+  it("끊긴 줄은 버리고, 빈 코너는 지운다", () => {
+    const ai = sanitizeRadioAi({ corners: { "4": ["가장 자주 연락한 사람이"], "5": ["좋은 줄입니다.", "아일릿의"] }, notes: { answer2: "이건" }, letter: ["편지 첫 줄입니다.", "이루리"], flow: [] })!;
+    expect(countFragments(ai)).toBe(4);
+    const d = dropFragments(ai);
+    expect(Object.keys(d.corners)).toEqual(["5"]);
+    expect(d.letter).toEqual(["편지 첫 줄입니다."]);
+    expect(Object.keys(d.notes || {})).toEqual([]);
+  });
+
+  it("첫 결과에 끊긴 줄이 있으면 한 번 더 받아 덜 끊긴 쪽을 쓴다", async () => {
+    const bad = JSON.stringify({ corners: { "1": ["아일릿의"] }, notes: {}, letter: ["편지입니다.", "이루리"], flow: [] });
+    const good = JSON.stringify({ corners: { "1": ["첫 코너 한마디입니다."] }, notes: {}, letter: ["편지입니다.", "둘째 줄입니다."], flow: [] });
+    let calls = 0;
+    const r = await generateRadioAi({ name: "지우", answers: normalizeAnswers(SAMPLE_ANSWERS_RAW), past: null, older: null }, async () => (++calls === 1 ? bad : good));
+    expect(calls).toBe(2);
+    expect(r!.letter).toEqual(["편지입니다.", "둘째 줄입니다."]);
   });
 });

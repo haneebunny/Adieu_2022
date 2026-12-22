@@ -174,6 +174,10 @@ const SYSTEM = `당신은 연말 특집 라디오 "Adieu FM"의 DJ입니다. 한
 
 규칙:
 - 답에 적힌 것만 씁니다. 답에 없는 사실, 사람, 장소, 감정을 지어내지 않습니다.
+- 한 번 읽어서 바로 뜻이 통해야 합니다. 시적인 추상 비유("작별을 연습한 귀", "밤의 신호", "마음의 좌표", "입과 손이 삶을 붙들어" 같은)는 쓰지 않습니다. 대신 재치는 그대로: 라디오 DJ다운 농담, 너스레, 가벼운 맞장구("몇 번 들으셨는지는 묻지 않겠습니다", "제목부터 인사성이 밝습니다" 같은)는 적극적으로 씁니다.
+- 답을 목록처럼 다시 늘어놓지 않습니다. 한 줄에 답 한두 개만 집어 반응합니다.
+- 연도를 헷갈리지 않습니다. answer14(첫 곡)·16·18·23은 2027년 계획이고, 지난 기록은 각각 2025년·2024년입니다.
+- 청취자가 그때 어떤 기분이었을지 짐작해서 덧붙이지 않습니다("잠이 달아났겠지요" 같은). 답에 적힌 감정만 말합니다.
 - 따옴표 안에는 청취자가 쓴 말을 그대로 옮깁니다. 중간에서 자르거나 바꾸지 않습니다. 길면 인용하지 말고 풀어서 말합니다.
 - ⟨반전⟩ 표시가 붙은 답, 그리고 "~인 줄 알았어", "아니었다", "알고 보니"처럼 반전이 있는 답은 그 반전을 살려 읽습니다. 좋은 일·행운으로 단정하지 않고, 아픈 일은 담백하게 짧게 지나갑니다.
 - 대본이 답을 이미 하나씩 읽어 줬습니다. 답을 다시 나열하지 말고, 한두 개만 집어 그 사이를 잇거나 DJ다운 감상을 붙입니다.
@@ -249,6 +253,42 @@ export function parseRadioAi(raw: string): RadioAi | null {
 /** 영상 정보 찾기(최대 4초) 뒤에 돈다. 봉인 함수 제한(60초) 안에 넉넉히 들어온다. */
 export const RADIO_AI_TIMEOUT_MS = 25000;
 
+/** 문장부호 없이 끝나거나 너무 짧은 줄: 모델이 따옴표를 잘못 닫아 문장이 쪼개진 흔적 */
+export function isFragment(line: string): boolean {
+  const t = (line || "").trim();
+  return t.length < 4 || !/[.!?…~"'」』)\]]$/.test(t);
+}
+
+function linesOf(ai: RadioAi): string[] {
+  const out: string[] = [];
+  Object.keys(ai.corners).forEach((k) => {
+    const v = (ai.corners as any)[k];
+    (Array.isArray(v) ? v : [v]).forEach((t: string) => out.push(t));
+  });
+  Object.keys(ai.notes || {}).forEach((k) => out.push((ai.notes as any)[k]));
+  return out.concat(ai.letter, ai.flow || []);
+}
+
+export function countFragments(ai: RadioAi): number {
+  return linesOf(ai).filter(isFragment).length;
+}
+
+/** 끊긴 줄은 버린다. 코너가 비면 그 코너 키를 지운다. */
+export function dropFragments(ai: RadioAi): RadioAi {
+  const corners: Record<string, string[]> = {};
+  Object.keys(ai.corners).forEach((k) => {
+    const v = (ai.corners as any)[k];
+    const kept = (Array.isArray(v) ? v : [v]).filter((t: string) => !isFragment(t));
+    if (kept.length) corners[k] = kept;
+  });
+  const notes: Record<string, string> = {};
+  Object.keys(ai.notes || {}).forEach((k) => {
+    const t = (ai.notes as any)[k];
+    if (!isFragment(t)) notes[k] = t;
+  });
+  return { ...ai, corners: corners as any, notes, letter: ai.letter.filter((t) => !isFragment(t)), flow: (ai.flow || []).filter((t) => !isFragment(t)) };
+}
+
 /** 한 번 부르고, 시간이 넘거나 실패하면 null. 절대 throw하지 않는다. */
 export async function generateRadioAi(
   input: RadioAiInput,
@@ -265,12 +305,24 @@ export async function generateRadioAi(
         resolve(null);
       }, timeoutMs);
     });
-    const call = Promise.resolve()
-      .then(() => complete({ ...prompt, signal: controller ? controller.signal : undefined }))
-      .then((raw) => {
-        const parsed = parseRadioAi(raw);
-        if (!parsed) console.warn("radioAi unusable output");
-        return parsed;
+    const started = Date.now();
+    const once = () =>
+      Promise.resolve()
+        .then(() => complete({ ...prompt, signal: controller ? controller.signal : undefined }))
+        .then((raw) => {
+          const parsed = parseRadioAi(raw);
+          if (!parsed) console.warn("radioAi unusable output");
+          return parsed;
+        });
+    const call = once()
+      .then(async (first) => {
+        // 문장이 중간에 끊긴 줄이 섞여 오면 시간이 남을 때 한 번 더 받아 덜 끊긴 쪽을 쓴다
+        let best = first;
+        if ((!best || countFragments(best) > 0) && Date.now() - started < timeoutMs * 0.45) {
+          const second = await once().catch((): null => null);
+          if (second && (!best || countFragments(second) < countFragments(best))) best = second;
+        }
+        return best ? dropFragments(best) : null;
       })
       .catch((err: any): null => {
         // 프롬프트·답은 남기지 않고 상태만 남긴다
