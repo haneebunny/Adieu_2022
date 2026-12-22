@@ -47,6 +47,11 @@ describe("isNonAnswer", () => {
       "N/A",
       "none",
       "  없음  ",
+      "음... 이건 없는 것 같아",
+      "음… 이건 없는 것 같아..",
+      "그건 딱히 없어",
+      "솔직히 잘 모르겠어",
+      "난 없는 듯",
     ].forEach((t) => expect(isNonAnswer(t), t).toBe(true));
   });
 
