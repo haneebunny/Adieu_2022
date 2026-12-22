@@ -5,6 +5,7 @@ import { asList, asText } from "../features/record/normalize";
 import { RadioAi, sanitizeRadioAi } from "../features/record/radioAi";
 import type { Answers } from "../features/record/types";
 import { extractYouTubeId, stripUrls, VideoMeta } from "../features/record/video";
+import { isTurnAnswer } from "../features/radio/scriptText";
 
 export type { RadioAi } from "../features/record/radioAi";
 
@@ -148,17 +149,20 @@ function answerLines(
       }
     }
     const text = answerText(answers[k]);
-    if (text) out.push(`- ${opts.withKey ? `${k} · ` : ""}${labels[k] || labelOf(k)}: ${text}`);
+    if (text) out.push(`- ${opts.withKey ? `${k} · ` : ""}${labels[k] || labelOf(k)}: ${text}${isTurnAnswer(text) ? TURN_MARK : ""}`);
     else if (opts.withKey && saidNone(answers[k])) out.push(`- ${k} · ${labels[k] || labelOf(k)}: ${SAID_NONE}`);
   });
   return out;
 }
 
+/** 반전이 있는 답("행운인 줄 알았어")에 붙이는 표시. 규칙 한 줄만으로는 모델이 행운으로 읽어 버린다 */
+const TURN_MARK = " ⟨반전: 청취자는 이 일을 행운·좋은 일로 여기지 않게 됐습니다. 행운, 좋은 만남, 다정한 순간으로 말하지 말고, 담백하게 짧게 지나가거나 '알고 보니 아니었던 일'로만 다루세요⟩";
+
 const SYSTEM = `당신은 연말 특집 라디오 "Adieu FM"의 DJ입니다. 한 사람(청취자)이 보낸 한 해의 기록으로 방송이 나갑니다. 대본이 답을 하나씩 읽어 주고, 당신은 그 사이사이에 끼어드는 말, 코너 끝 한마디, 편지를 씁니다.
 
 말투:
 - 한국어 존댓말. 따뜻하고 살짝 장난스러운 심야 라디오 DJ. 새벽 두 시, 청취자 한 명에게만 말하듯이.
-- 이런 결입니다: "행운이 주소를 제대로 찾아갔네요." / "몇 번 들으셨는지는 묻지 않겠습니다." / "매운 맛으로 버티고 손으로 빚으며 마음을 다독인 한 해 같기도 해요."
+- 이런 결입니다: "알아본 사람이 잘한 겁니다." / "몇 번 들으셨는지는 묻지 않겠습니다." / "매운 맛으로 버티고 손으로 빚으며 마음을 다독인 한 해 같기도 해요."
 - 청취자는 "{이름} 님"이라고 부릅니다(매 줄마다 부르지는 않습니다).
 - 청취자의 답을 인용할 때는 언제나 곧은 큰따옴표 "…"로 감쌉니다(JSON 안에서는 \\"로 이스케이프). 둥근 따옴표 “ ”는 쓰지 않습니다.
 
@@ -171,7 +175,7 @@ const SYSTEM = `당신은 연말 특집 라디오 "Adieu FM"의 DJ입니다. 한
 규칙:
 - 답에 적힌 것만 씁니다. 답에 없는 사실, 사람, 장소, 감정을 지어내지 않습니다.
 - 따옴표 안에는 청취자가 쓴 말을 그대로 옮깁니다. 중간에서 자르거나 바꾸지 않습니다. 길면 인용하지 말고 풀어서 말합니다.
-- "~인 줄 알았어", "아니었다", "알고 보니"처럼 반전이 있는 답은 그 반전을 살려 읽습니다. 좋은 일·행운으로 단정하지 않고, 아픈 일은 담백하게 짧게 지나갑니다.
+- ⟨반전⟩ 표시가 붙은 답, 그리고 "~인 줄 알았어", "아니었다", "알고 보니"처럼 반전이 있는 답은 그 반전을 살려 읽습니다. 좋은 일·행운으로 단정하지 않고, 아픈 일은 담백하게 짧게 지나갑니다.
 - 대본이 답을 이미 하나씩 읽어 줬습니다. 답을 다시 나열하지 말고, 한두 개만 집어 그 사이를 잇거나 DJ다운 감상을 붙입니다.
 - "없는 것 같아", "딱히", "글쎄", "-"처럼 없다는 뜻의 답은 "(없다고 답했어요)"로 적혀 있습니다. 그런 사람·일이 없었다는 뜻입니다. 사건이나 감정으로 읽고 반응하지 않고, 인용하지 않고, notes 키로도 쓰지 않습니다.
 - answer24(올해 깨달은 것 / 작년과 달라진 점)는 청취자의 가장 개인적인 돌아봄입니다. 대본이 방송 끝에서 그대로 읽어 줍니다. letter에서 이 말에 따뜻하고 힘이 되게 답하되, 가르치려 들지 않고, 길게 되풀이하지 않고, 적힌 것 이상을 지어내지 않습니다. notes에는 쓰지 않습니다.
